@@ -6,6 +6,9 @@ const HOLO_ROLL_SIDES := 100
 const INNATE_ONLY_EFFECT_TYPES := ["lava", "eternal_suffering"]
 
 static func normalize_effect(effect: Dictionary) -> Dictionary:
+	if str(effect.get("type", "")).strip_edges().to_lower() == "shiny":
+		# Retire the mistakenly introduced roll. Holo remains instance metadata.
+		return {}
 	var effect_type: Variant = effect.get("type", "")
 	if not effect_type is String or effect_type.strip_edges().is_empty():
 		return {}
@@ -66,6 +69,10 @@ static func roll_holo(roll: int = -1) -> bool:
 
 static func is_holo(data: Dictionary) -> bool:
 	return data.get("is_holo", false) == true
+
+static func is_shiny_source(data: Dictionary) -> bool:
+	# Shiny/Holo is an instance variant, not necessarily a rolled effect slot.
+	return is_combat_card(data) and is_holo(data)
 
 static func with_instance_metadata(base_card: Dictionary, instance: Dictionary = {}) -> Dictionary:
 	var result := base_card.duplicate(true)

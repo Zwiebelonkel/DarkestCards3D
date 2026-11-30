@@ -103,6 +103,12 @@ static func get_combat_description(effect: Dictionary, compact: bool = false) ->
 	# Missing future types retain their authored catalog description as fallback.
 	effect = CardData.normalize_effect(effect)
 	match str(effect.get("type", "")):
+		"eternal_rage":
+			return Localization.text("On a kill, splits excess damage between the victim's living direct neighbors. Further kills pass on their excess. Armor, shields and survival effects still apply.")
+		"sauna":
+			return Localization.text("At the start of your turn, heals all living allies, including itself, by half the combat cards remaining in your deck, rounded down. Healing is capped at maximum HP.")
+		"insurance":
+			return Localization.text("On death, awards its owner one Soul Coin per damaging hit received in this battle, including the lethal hit. Blocked hits, poison ticks and self-sacrifice do not count.")
 		"armor":
 			return Localization.text("Reduziert regulären Treffer- und Gegenschaden um %s%% (gerundet). Gift und Dornen umgehen Rüstung.") % _format_number(clampf(float(effect.get("value", 0.25)), 0.0, 0.95) * 100.0)
 		"regeneration":
@@ -144,6 +150,8 @@ static func get_combat_description(effect: Dictionary, compact: bool = false) ->
 			return Localization.text("Senkt nach einem Angriff mit tatsächlichem Trefferschaden den Angriff überlebender Ziele um %d, mindestens auf 0. Gilt auch, wenn der Angreifer stirbt. Die Senkung gilt für diese Karte im laufenden Kampf.") % int(effect.get("value", 2))
 		"swap_stats":
 			return Localization.text("Vertauscht beim Aufstellen die Ausgangswerte für Angriff und maximale HP. Der Effekt tauscht nicht nach jedem Treffer erneut.")
+		"shiny":
+			return Localization.text("Shiny grants all living allies on the table, including itself, +1 attack and defense after its first survived round, then +2, +3, and so on. A round is two complete turns. Bonuses last for this battle.")
 		"random_damage":
 			return Localization.text("Wirft vor jedem eigenen Treffer eine Münze: je 50%% Chance auf %s× oder %s× Angriffsschaden (gerundet). Gegenschlag nutzt den normalen Angriffswert.") % [_format_number(0.75), _format_number(2.0)]
 		"bodyguard":
@@ -159,6 +167,14 @@ static func get_value_badge(effect: Dictionary) -> String:
 	var effect_type := str(effect.get("type", "")).strip_edges().to_lower()
 
 	match effect_type:
+		"eternal_rage":
+			return Localization.text("OVERKILL")
+		"sauna":
+			return Localization.text("DECK / 2 HP")
+		"insurance":
+			return Localization.text("1 SC / HIT")
+		"shiny":
+			return "+1, +2, +3 ..."
 		"eternal_suffering":
 			return "1, 3, 5, 7 …"
 		"armor":
@@ -216,6 +232,8 @@ static func get_icon_path(effect: Dictionary) -> String:
 	var file_name := effect_type
 	if effect_type == "eternal_suffering":
 		file_name = "eternalSuffering"
+	elif effect_type == "eternal_rage":
+		file_name = "eternalRage"
 	elif effect_type == "draw_on_death":
 		file_name = "draw_on_kill"
 	if effect_type == "armor":

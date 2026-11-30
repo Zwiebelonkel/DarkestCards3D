@@ -1,0 +1,90 @@
+{
+	"gpu": "AMD Radeon RX 7600",
+	"max_fps": 0,
+	"resolution": "(1920.0, 1080.0)",
+	"samples": [
+		{
+			"fps": 490.96854370536,
+			"frames": 1474,
+			"median_frame_ms": 1.976,
+			"p95_frame_ms": 2.462,
+			"preset": "Standard",
+			"round": 1,
+			"seconds": 3.002229
+		},
+		{
+			"fps": 445.44409310148,
+			"frames": 1337,
+			"median_frame_ms": 2.034,
+			"p95_frame_ms": 3.03,
+			"preset": "Balanced",
+			"round": 1,
+			"seconds": 3.001499
+		},
+		{
+			"fps": 680.406524572105,
+			"frames": 2042,
+			"median_frame_ms": 1.404,
+			"p95_frame_ms": 1.694,
+			"preset": "Performance",
+			"round": 1,
+			"seconds": 3.001147
+		},
+		{
+			"fps": 691.879382361008,
+			"frames": 2076,
+			"median_frame_ms": 1.393,
+			"p95_frame_ms": 1.648,
+			"preset": "Performance",
+			"round": 2,
+			"seconds": 3.000523
+		},
+		{
+			"fps": 406.238544339654,
+			"frames": 1219,
+			"median_frame_ms": 2.278,
+			"p95_frame_ms": 3.388,
+			"preset": "Standard",
+			"round": 2,
+			"seconds": 3.0007
+		},
+		{
+			"fps": 370.965871139855,
+			"frames": 1113,
+			"median_frame_ms": 2.474,
+			"p95_frame_ms": 3.676,
+			"preset": "Balanced",
+			"round": 2,
+			"seconds": 3.000276
+		},
+		{
+			"fps": 347.861435194981,
+			"frames": 1044,
+			"median_frame_ms": 2.671,
+			"p95_frame_ms": 4.024,
+			"preset": "Balanced",
+			"round": 3,
+			"seconds": 3.001195
+		},
+		{
+			"fps": 558.408495805439,
+			"frames": 1676,
+			"median_frame_ms": 1.665,
+			"p95_frame_ms": 2.294,
+			"preset": "Performance",
+			"round": 3,
+			"seconds": 3.001387
+		},
+		{
+			"fps": 267.139390136095,
+			"frames": 802,
+			"median_frame_ms": 2.613,
+			"p95_frame_ms": 4.064,
+			"preset": "Standard",
+			"round": 3,
+			"seconds": 3.002178
+		}
+	],
+	"scene": "Main, fixed camera, gameplay paused",
+	"vsync": 0
+}

@@ -2,13 +2,15 @@ extends Node3D
 
 ## Presentation only: the owning card supplies authoritative battle state.
 const BADGE_SHADER := preload("res://assets/shader/card_status_badge.gdshader")
+const COUNTER_FONT := preload("res://fonts/VCR_OSD_MONO_1.001.ttf")
 const CONSUME_DURATION := 0.32
-const STATUS_TYPES := ["eternal_suffering", "poison", "stun", "curse"]
+const STATUS_TYPES := ["eternal_suffering", "poison", "stun", "curse", "insurance"]
 const STATUS_COLORS := {
 	"poison": Color("65f276"),
 	"stun": Color("ffd35a"),
 	"curse": Color("d48aff"),
 	"eternal_suffering": Color("ff354f"),
+	"insurance": Color("ffbd62"),
 }
 
 var _seals: Array[Sprite3D] = []
@@ -76,19 +78,30 @@ func sync_seals(effects: Array[Dictionary], availability: Dictionary, animate: b
 
 func sync_statuses(statuses: Dictionary, animate: bool) -> void:
 	var slot := 0
+	var active_count := 0
+	for type: String in STATUS_TYPES:
+		var value := int(statuses.get(type, -1 if type == "insurance" else 0))
+		if value > 0 or (type == "insurance" and value == 0):
+			active_count += 1
+	var spacing := 0.15 if active_count > 4 else 0.17
 	for effect_type: String in STATUS_TYPES:
-		var amount := int(statuses.get(effect_type, 0))
-		var active := amount > 0
+		var amount := int(statuses.get(effect_type, -1 if effect_type == "insurance" else 0))
+		var active := amount > 0 or (effect_type == "insurance" and amount == 0)
 		var was_active := bool(_badge_active.get(effect_type, false))
 		if active:
 			if not _badges.has(effect_type):
 				_badges[effect_type] = _create_badge(effect_type)
 			var badge := _badges[effect_type] as Node3D
-			badge.position = Vector3(0.315 - slot * 0.17, 0.405, 0.035)
+			badge.position = Vector3(0.315 - slot * spacing, 0.405, 0.035)
 			var count := badge.get_node("Count") as Label3D
 			count.text = ("-%d" if effect_type == "curse" else "%d") % amount
+			# Keep long counters centered and inside the same seal diameter.
+			var width := COUNTER_FONT.get_string_size(count.text, HORIZONTAL_ALIGNMENT_CENTER, -1, count.font_size).x + count.outline_size * 2.0
+			count.pixel_size = minf(0.0026, 0.128 / maxf(width, 1.0))
 			# Stun always consumes the next selected attack; the icon alone is enough.
 			count.visible = effect_type != "stun"
+			var icon := badge.get_node("Icon") as MeshInstance3D
+			(icon.material_override as ShaderMaterial).set_shader_parameter("counter_present", count.visible)
 			if not was_active:
 				_kill_badge_tween(effect_type)
 				badge.show()
@@ -134,10 +147,14 @@ func _create_badge(effect_type: String) -> Node3D:
 	badge.add_child(icon)
 	var count := Label3D.new()
 	count.name = "Count"
-	count.position = Vector3(0.049, -0.051, 0.006)
-	count.pixel_size = 0.0015
-	count.font_size = 28
-	count.outline_size = 7
+	count.position = Vector3(0.0, 0.0, 0.006)
+	count.font = COUNTER_FONT
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	count.pixel_size = 0.0026
+	count.font_size = 48
+	count.outline_size = 6
+	count.outline_modulate = Color(0.015, 0.015, 0.02, 1.0)
 	count.modulate = Color.WHITE
 	count.no_depth_test = true
 	count.render_priority = 81

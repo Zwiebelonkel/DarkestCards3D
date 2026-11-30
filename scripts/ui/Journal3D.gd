@@ -7,8 +7,11 @@ signal opened
 
 const BOOK_MODEL := preload("res://scripts/props/JournalBookModel.gd")
 const CONTENT := preload("res://scripts/ui/JournalContent.gd")
-const CARD_SCENE := preload("res://scenes/table/Card3D.tscn")
+const NOTEBOOK := preload("res://scripts/ui/JournalNotebook.gd")
+const PRESENTATION := preload("res://scripts/ui/CollectionPresentation.gd")
+const ITEM := preload("res://scripts/props/StoryItem3D.gd")
 const NEW_CARD_LABEL := preload("res://scripts/card/NewCardLabel.gd")
+const GRAPHICS_QUALITY := preload("res://scripts/graphics/GraphicsQuality.gd")
 const FONT := preload("res://fonts/VCR_OSD_MONO_1.001.ttf")
 const PAGE_SOUND := preload("res://assets/sounds/SFX/button.mp3")
 const COLLECTION_PLACEHOLDER := preload("res://assets/effects/placeholder.png")
@@ -34,6 +37,7 @@ var body_page := 0
 var _phase := Phase.CLOSED
 var _book: Node3D
 var _paper_contents: Node3D
+var _notebook: NOTEBOOK
 var _tab_contents: Node3D
 var _buttons: Dictionary = {}
 var _body_pages: Array[String] = []
@@ -41,7 +45,8 @@ var _body_label: Label3D
 var _entry_title: Label3D
 var _motion_tween: Tween
 var _page_tween: Tween
-var _page_leaf: Node3D
+const PAGE_TURN := preload("res://scripts/props/JournalPageTurn.gd")
+var _page_leaf: PAGE_TURN
 var _flipping := false
 var _hover := ""
 var _saved_camera_pose := Transform3D.IDENTITY
@@ -51,12 +56,14 @@ var _book_pose := Transform3D.IDENTITY
 var _stowed_pose := Transform3D.IDENTITY
 var _sound: AudioStreamPlayer
 var _profile_refresh_elapsed := 0.0
-var _collection_cards: Array[Card3D] = []
+var _collection_cards: Array[Node3D] = []
 var _collection_slots: Array[Node3D] = []
 var _collection_rest_transforms: Array[Transform3D] = []
 var _collection_hover_amounts: Array[float] = []
 var _collection_border: MultiMesh
 var _collection_refresh_pending := false
+var _leaderboard := "power_total"
+var _leaderboard_dirty := false
 var _effect_icon: Sprite3D
 var _effect_motion_time := 0.0
 
@@ -66,6 +73,8 @@ func _ready() -> void:
 	add_child(_book)
 	_paper_contents = Node3D.new()
 	add_child(_paper_contents)
+	_notebook = NOTEBOOK.new()
+	_paper_contents.add_child(_notebook)
 	_tab_contents = Node3D.new()
 	add_child(_tab_contents)
 	_sound = AudioStreamPlayer.new()
@@ -75,6 +84,7 @@ func _ready() -> void:
 	add_child(_sound)
 	chapters = CONTENT.build_chapters()
 	Localization.locale_changed.connect(_on_locale_changed)
+	SteamLeaderboards.changed.connect(func(): _leaderboard_dirty = true)
 	CollectionManager.collection_changed.connect(_on_collection_changed)
 	_build_spread()
 	hide()
@@ -92,6 +102,8 @@ func open_journal(view_camera: Camera3D) -> bool:
 	if is_active() or not is_instance_valid(view_camera) or chapters.is_empty():
 		return false
 	camera = view_camera
+	if _is_leaderboard_chapter():
+		SteamLeaderboards.request_board(_leaderboard)
 	refresh_profile(false)
 	_build_spread()
 	_saved_camera_pose = camera.global_transform
@@ -146,6 +158,9 @@ func _enable_reading_environment() -> void:
 	var reading := source.duplicate(true) as Environment if source != null else Environment.new()
 	# The room's strong bloom otherwise washes printed ink out of the paper.
 	# Keep the override on this camera and restore the original resource on exit.
+	# Let graphics settings capture the reading environment's own defaults.
+	if reading.has_meta(GRAPHICS_QUALITY.ENVIRONMENT_DEFAULTS):
+		reading.remove_meta(GRAPHICS_QUALITY.ENVIRONMENT_DEFAULTS)
 	reading.glow_enabled = false
 	reading.fog_enabled = false
 	reading.volumetric_fog_enabled = false
@@ -161,6 +176,7 @@ func _restore_reading_environment() -> void:
 func close_journal(immediate: bool = false) -> void:
 	if not is_active() or (_phase == Phase.CLOSING and not immediate):
 		return
+	_notebook.finish_stroke()
 	_cancel_page_turn()
 	if _motion_tween != null:
 		_motion_tween.kill()
@@ -202,6 +218,8 @@ func _process(delta: float) -> void:
 		camera.fov = _reading_fov()
 		if is_instance_valid(_effect_icon):
 			_update_effect_motion(delta)
+		if is_open() and _leaderboard_dirty and _is_leaderboard_chapter():
+			_build_spread()
 		if is_open() and _collection_refresh_pending and _is_collection_chapter():
 			_build_spread()
 		if is_open() and str(chapters[chapter_index]["id"]) == "profile":
@@ -244,12 +262,32 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag:
 		get_viewport().set_input_as_handled()
-	if not is_open() or not event is InputEventMouseButton or not event.pressed:
+	if not is_open():
+		return
+	var drawing_page := _is_notebook_chapter()
+	if drawing_page and event is InputEventMouseMotion:
+		_notebook.drag_stroke(camera, event.position, (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0)
+		return
+	if not event is InputEventMouseButton:
+		return
+	if not event.pressed:
+		if drawing_page and event.button_index == MOUSE_BUTTON_LEFT:
+			_notebook.drag_stroke(camera, event.position)
+			_notebook.finish_stroke()
 		return
 	if event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		change_index_page(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 	elif event.button_index == MOUSE_BUTTON_LEFT:
-		_press_button(_hit_target(event.position))
+		var target := _hit_target(event.position)
+		if drawing_page and target.is_empty():
+			_notebook.start_stroke(camera, event.position)
+		else:
+			_press_button(target)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and is_instance_valid(_notebook):
+		_notebook.finish_stroke()
 
 
 func _entries() -> Array:
@@ -258,6 +296,14 @@ func _entries() -> Array:
 
 func _is_collection_chapter() -> bool:
 	return not chapters.is_empty() and str(chapters[chapter_index]["id"]) == "collection"
+
+
+func _is_notebook_chapter() -> bool:
+	return not chapters.is_empty() and str(chapters[chapter_index]["id"]) == "notebook"
+
+
+func _is_leaderboard_chapter() -> bool:
+	return not chapters.is_empty() and str(chapters[chapter_index]["id"]) == "leaderboards"
 
 
 func _index_page_size() -> int:
@@ -309,13 +355,16 @@ func _on_locale_changed() -> void:
 func set_chapter(index: int) -> void:
 	if not is_open() or index < 0 or index >= chapters.size() or index == chapter_index:
 		return
+	var direction := signi(index - chapter_index)
 	chapter_index = index
 	entry_index = 0
 	index_page = 0
 	body_page = 0
+	if _is_leaderboard_chapter():
+		SteamLeaderboards.request_board(_leaderboard)
 	if str(chapters[index]["id"]) == "profile":
 		refresh_profile(false)
-	_turn_page()
+	_turn_page(direction)
 
 
 func select_entry(index: int) -> void:
@@ -336,7 +385,7 @@ func change_index_page(direction: int) -> void:
 	index_page = next
 	entry_index = index_page * page_size
 	body_page = 0
-	_build_spread()
+	_turn_page(signi(direction))
 
 
 func change_body_page(direction: int) -> void:
@@ -346,7 +395,7 @@ func change_body_page(direction: int) -> void:
 	if next == body_page:
 		return
 	body_page = next
-	_build_spread()
+	_turn_page(signi(direction))
 
 
 func _press_button(action: String) -> void:
@@ -357,6 +406,12 @@ func _press_button(action: String) -> void:
 		return
 	if action.begins_with("chapter:"):
 		set_chapter(int(action.trim_prefix("chapter:")))
+	elif action.begins_with("ranking:"):
+		_leaderboard = action.trim_prefix("ranking:")
+		SteamLeaderboards.request_board(_leaderboard)
+		_build_spread()
+	elif action == "ranking_refresh":
+		SteamLeaderboards.request_board(_leaderboard)
 	elif action.begins_with("entry:"):
 		select_entry(index_page * INDEX_SIZE + int(action.trim_prefix("entry:")))
 	else:
@@ -365,6 +420,9 @@ func _press_button(action: String) -> void:
 			"index_next": change_index_page(1)
 			"body_prev": change_body_page(-1)
 			"body_next": change_body_page(1)
+			"notebook_pen", "notebook_eraser":
+				_notebook.erasing = action == "notebook_eraser"
+				_update_notebook_tools()
 
 
 func _open_collection_card(index: int) -> void:
@@ -382,29 +440,30 @@ func _open_collection_card(index: int) -> void:
 		for entry in range(entries.size()):
 			if str(entries[entry]["id"]) != entry_id:
 				continue
+			var direction := signi(destination - chapter_index)
 			chapter_index = destination
 			entry_index = entry
 			index_page = entry / INDEX_SIZE
 			body_page = 0
-			_turn_page()
+			_turn_page(direction)
 			return
 
 
-func _turn_page() -> void:
+func _turn_page(direction: int) -> void:
+	_notebook.finish_stroke()
 	_flipping = true
-	_paper_contents.hide()
-	_build_chapter_tabs()
-	_update_highlights()
-	_sound.play()
-	_page_leaf = Node3D.new()
-	_page_leaf.position.z = 0.14
+	_page_leaf = PAGE_TURN.new()
 	add_child(_page_leaf)
-	_box(_page_leaf, Vector3(3.02, 4.12, 0.009), Vector3(1.58, 0, 0), PAPER)
+	var old_print := _page_leaf.capture(_paper_contents, _notebook, false)
+	_build_spread()
+	var new_print := _page_leaf.capture(_paper_contents, _notebook, true)
+	_paper_contents.hide()
+	_page_leaf.assemble(old_print, new_print, direction)
+	_sound.play()
 	_page_tween = create_tween()
-	_page_tween.tween_property(_page_leaf, "rotation:y", -PI, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_page_tween.tween_method(_page_leaf.advance, 0.0, 1.0, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_page_tween.tween_callback(func():
 		_cancel_page_turn()
-		_build_spread()
 		_paper_contents.show()
 	)
 
@@ -414,13 +473,19 @@ func _cancel_page_turn() -> void:
 		_page_tween.kill()
 	_page_tween = null
 	if is_instance_valid(_page_leaf):
+		if _page_leaf.is_inside_tree() and _paper_contents.is_inside_tree():
+			_page_leaf.restore(_paper_contents)
 		_page_leaf.queue_free()
 	_page_leaf = null
 	_flipping = false
 
 
 func _build_spread() -> void:
+	_notebook.finish_stroke()
+	_notebook.hide()
 	for child in _paper_contents.get_children():
+		if child == _notebook:
+			continue
 		# Locale callbacks on card previews can still run during this signal.
 		# Keep retiring nodes in the tree until their queued deletion completes.
 		if child is Node3D:
@@ -447,6 +512,12 @@ func _build_spread() -> void:
 		return
 	var entries := _entries()
 	_build_chapter_tabs()
+	if _is_leaderboard_chapter():
+		_build_leaderboard_spread()
+		return
+	if _is_notebook_chapter():
+		_build_notebook_spread()
+		return
 	if _is_collection_chapter():
 		_build_collection_spread(entries)
 		_collection_refresh_pending = false
@@ -484,12 +555,18 @@ func _build_spread() -> void:
 	var combat_preview := entry.has("card_data") and CardData.is_combat_card(entry["card_data"])
 	var illustrated := entry.has("card_data") or not str(entry.get("icon_path", "")).is_empty() or profile_overview
 	if entry.has("card_data"):
-		var card := CARD_SCENE.instantiate() as Card3D
-		_paper_contents.add_child(card)
-		card.setup(CardData.merge_card_and_instance(entry["card_data"]))
-		card.description_label.skip()
+		var card := PRESENTATION.create(CardData.merge_card_and_instance(entry["card_data"]), _paper_contents)
 		card.position = Vector3(1.66, 0.40 if combat_preview else 0.82, 0.15)
 		card.scale = Vector3.ONE * (1.45 if combat_preview else 0.90)
+		if card is ITEM:
+			card.position.y = 0.70
+			card.scale = Vector3.ONE * 0.78
+		card.position.z += PRESENTATION.clearance(card) * card.scale.x
+		if card is ITEM and card.card_data.get("id") == "holy_water":
+			# Tilt the vessel toward the reading camera so its water is visible.
+			card.rotation_degrees.x = 30.0
+			var tilted_bounds: AABB = card.bounds_in_basis(card.basis)
+			card.position.z = 0.15 - tilted_bounds.position.z
 		_disable_card_input(card)
 	elif profile_overview:
 		var strength_caption := _label(Localization.text("GESAMTSTÄRKE"), Vector3(1.66, 1.04, 0.13), 36, false)
@@ -532,20 +609,70 @@ func _build_chapter_tabs() -> void:
 			_button(action, "", Vector3(3.47, tab_y, 0.11), Vector2(0.36, tab_height))
 			(_buttons[action]["node"] as Node3D).reparent(_tab_contents, false)
 			(_buttons[action]["label"] as Node3D).reparent(_tab_contents, false)
-			# The raised page can project over the cover edge while turning.
-			# Keep both the tab backing and its text in front of that sheet.
-			var tab_material := _buttons[action]["node"].material_override as StandardMaterial3D
-			tab_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			tab_material.no_depth_test = true
-			tab_material.render_priority = 2
 		_buttons[action]["selected"] = index == chapter_index
 		var tab_label := _buttons[action]["label"] as Label3D
-		tab_label.no_depth_test = true
-		tab_label.render_priority = 3
 		tab_label.text = str(chapters[index]["title"]).to_upper()
 		tab_label.rotation.z = -PI / 2.0
 		tab_label.font_size = 34
-		_fit_heading(tab_label, tab_height - 0.10, 16)
+		_fit_heading(tab_label, tab_height - 0.05, 13)
+
+
+func _build_leaderboard_spread() -> void:
+	_leaderboard_dirty = false
+	var boards := SteamLeaderboards.BOARDS
+	var selected := boards.find(_leaderboard)
+	var title := Localization.text(SteamLeaderboards.TITLES[selected])
+	var heading := _label(Localization.text("LB_TITLE").to_upper(), Vector3(-3.04, 1.74, 0.12), 61)
+	_fit_heading(heading, 2.78, 36)
+	for i in range(boards.size()):
+		var action := "ranking:" + str(boards[i])
+		_button(action, Localization.text(SteamLeaderboards.TITLES[i]), Vector3(-1.66, 1.07 - i * 0.44, 0.11), Vector2(2.75, 0.36), true, i == selected, true)
+		_fit_heading(_buttons[action]["label"], 2.55, 30)
+	_label(Localization.text("LB_YOUR_SCORE"), Vector3(-3.01, -0.70, 0.12), 35)
+	var value := _label(str(SteamLeaderboards.local_score(_leaderboard)), Vector3(-3.01, -1.08, 0.12), 72)
+	value.modulate = ACCENT
+	_button("ranking_refresh", Localization.text("LB_REFRESH"), Vector3(-1.66, -1.80, 0.11), Vector2(2.75, 0.29))
+	var caption := _label(title, Vector3(0.28, 1.74, 0.12), 56)
+	_fit_heading(caption, 2.75, 32)
+	_label(Localization.text("LB_GLOBAL"), Vector3(0.28, 1.39, 0.12), 34)
+	_box(_paper_contents, Vector3(2.76, 0.012, 0.003), Vector3(1.65, 1.18, 0.105), ACCENT)
+	var status := SteamLeaderboards.status_for(_leaderboard)
+	var rows := SteamLeaderboards.rows_for(_leaderboard)
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		var y := 0.94 - i * 0.274
+		var rank := _label(str(row.global_rank), Vector3(0.28, y, 0.12), 37)
+		rank.modulate = ACCENT
+		var name_text := SteamLeaderboards.player_name(int(row.steam_id))
+		var shortened := name_text.left(40)
+		while _text_width(shortened + "…", 40) > 1.55:
+			shortened = shortened.left(shortened.length() - 1)
+		var player := _label(shortened if shortened == name_text else shortened + "…", Vector3(0.66, y, 0.12), 40)
+		player.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		var score := _label(str(row.score), Vector3(3.05, y, 0.12), 41)
+		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_fit_heading(score, 0.82, 26)
+	if not status.is_empty():
+		var message := _label(Localization.text(status), Vector3(1.66, 0.63 if rows.is_empty() else -1.80, 0.12), 38, false)
+		_fit_heading(message, 2.78, 23)
+	_update_highlights()
+
+
+func _build_notebook_spread() -> void:
+	_notebook.show_pages()
+	_button("notebook_pen", Localization.text("NOTEBOOK_PEN"), Vector3(-2.37, -1.86, 0.11), Vector2(1.28, 0.25))
+	_button("notebook_eraser", Localization.text("NOTEBOOK_ERASER"), Vector3(-0.95, -1.86, 0.11), Vector2(1.40, 0.25))
+	for action in ["notebook_pen", "notebook_eraser"]:
+		_fit_heading(_buttons[action]["label"], _buttons[action]["size"].x - 0.14, 26)
+	var hint := _label(Localization.text("NOTEBOOK_DRAW_HINT"), Vector3(1.66, -1.86, 0.12), 37, false)
+	_fit_heading(hint, 2.80, 24)
+	_update_notebook_tools()
+
+
+func _update_notebook_tools() -> void:
+	_buttons["notebook_pen"]["selected"] = not _notebook.erasing
+	_buttons["notebook_eraser"]["selected"] = _notebook.erasing
+	_update_highlights()
 
 
 func _build_collection_spread(entries: Array) -> void:
@@ -561,12 +688,10 @@ func _build_collection_spread(entries: Array) -> void:
 		var data: Dictionary = entries[index]["card_data"]
 		var card_id := str(data.get("id", ""))
 		var slot: Node3D
-		var card: Card3D = null
+		var card: Node3D = null
 		if discovered.has(card_id):
-			card = CARD_SCENE.instantiate() as Card3D
-			_paper_contents.add_child(card)
-			card.setup(CardData.merge_card_and_instance(data))
-			card.description_label.skip()
+			card = PRESENTATION.create(CardData.merge_card_and_instance(data), _paper_contents)
+			at.z += PRESENTATION.clearance(card) * COLLECTION_CARD_SCALE
 			_disable_card_input(card)
 			if CollectionManager.is_card_new(card_id):
 				var new_label := NEW_CARD_LABEL.new()
@@ -797,6 +922,8 @@ func _disable_card_input(node: Node) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_notebook):
+		_notebook.finish_stroke()
 	_cancel_page_turn()
 	if _motion_tween != null:
 		_motion_tween.kill()

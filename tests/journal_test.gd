@@ -40,6 +40,7 @@ func _run() -> void:
 		push_error("Run journal_test with the isolated match feature runner.")
 		get_tree().quit(1)
 		return
+	PlaytimeManager.encounter_completed = true
 	CollectionManager.collection = {"cards": {}, "instances": []}
 	Localization.set_locale("de")
 	DeckManager.battle_deck.clear()
@@ -101,7 +102,7 @@ func _run() -> void:
 	check(not get_tree().paused and not main.hub_door.doorway_area.input_ray_pickable, "reading keeps the game running while disabling underlying room input")
 	_press_key(KEY_J, true)
 	check(book.is_open(), "holding J does not repeatedly close and reopen the journal")
-	check(book.chapters.map(func(chapter: Dictionary): return chapter["id"]) == ["cards", "special_cards", "event_cards", "effects", "mechanics", "profile", "collection"] and book.chapters.all(func(chapter: Dictionary): return not (chapter.get("entries", []) as Array).is_empty()), "journal contains seven populated chapters including a dedicated event-card chapter")
+	check(book.chapters.map(func(chapter: Dictionary): return chapter["id"]) == ["cards", "special_cards", "event_cards", "effects", "mechanics", "profile", "collection", "notebook", "leaderboards"] and book.chapters.slice(0, -2).all(func(chapter: Dictionary): return not (chapter["entries"] as Array).is_empty()), "journal contains its populated chapters and a freehand notebook tab")
 	check(not book._buttons.has("close"), "journal has no Close or X button")
 	var normal_entries: Array = _chapter("cards")["entries"]
 	var special_entries: Array = _chapter("special_cards")["entries"]
@@ -149,6 +150,7 @@ func _run() -> void:
 	await _click_chapter("profile")
 	check(_current_chapter() == "profile" and book._entries()[0]["id"] == "profile:overview", "physical profile tab opens the player's profile overview")
 	await capture("profile")
+	await _check_notebook()
 	_move_pointer(Vector2(8, 8))
 	_press_key(KEY_ESCAPE)
 	check(book.is_active() and not main.pause_menu.visible, "Escape begins closing the journal without opening Pause")
@@ -217,19 +219,88 @@ func _run() -> void:
 	get_tree().quit(0 if failures == 0 else 1)
 
 
+func _check_notebook() -> void:
+	await _click_chapter("notebook")
+	var path := SaveSlots.get_save_path(SaveManager.NOTEBOOK_FILE)
+	check(_current_chapter() == "notebook" and book._notebook.is_visible_in_tree() and _all_controls_fit(), "notebook opens onto two drawable physical pages with reachable tools")
+	check(not FileAccess.file_exists(path), "viewing empty notebook pages does not write a save file")
+	var left_start := _notebook_point(-2.7, 1.1)
+	var left_end := _notebook_point(-0.7, 1.1)
+	_mouse_button(left_start, true)
+	_notebook_drag(left_end)
+	_mouse_button(left_end, false)
+	var right_start := _notebook_point(0.8, 0.95)
+	var right_corner := _notebook_point(1.65, -0.65)
+	var right_end := _notebook_point(2.55, 0.95)
+	_mouse_button(right_start, true)
+	_notebook_drag(right_corner)
+	_notebook_drag(right_end)
+	_mouse_button(right_end, false)
+	var saved := Image.load_from_file(path)
+	var left_middle := _notebook_point(-1.7, 1.1)
+	check(_notebook_alpha(saved, left_middle) > 0.8 and _notebook_alpha(saved, right_corner) > 0.8, "sparse mouse movement draws continuous strokes on both pages and persists each stroke")
+	await _click_button("notebook_eraser")
+	_mouse_button(left_middle, true)
+	_mouse_button(left_middle, false)
+	saved = Image.load_from_file(path)
+	check(_notebook_alpha(saved, left_middle) == 0.0 and _notebook_alpha(saved, left_start) > 0.8 and _notebook_alpha(saved, right_corner) > 0.8, "eraser clears the clicked ink and preserves surrounding strokes")
+	await _click_button("notebook_pen")
+	var unfinished := _notebook_point(-1.7, -0.82)
+	_mouse_button(unfinished, true)
+	_notebook_drag(_notebook_point(-0.75, -0.12))
+	_press_key(KEY_J)
+	check(await _wait_until(func(): return not book.is_active()), "journal can close while drawing")
+	_press_key(KEY_J)
+	check(await _wait_until(func(): return book.is_open()) and _current_chapter() == "notebook", "reopening the journal restores the notebook tab")
+	var loaded := Journal3D.NOTEBOOK.new()
+	add_child(loaded)
+	loaded.show_pages()
+	check(_notebook_alpha(loaded._ink, unfinished) > 0.8 and _notebook_alpha(loaded._ink, left_middle) == 0.0 and _notebook_alpha(loaded._ink, right_corner) > 0.8, "a new notebook loads the saved ink, including an interrupted stroke and an erasure")
+	loaded.queue_free()
+	await capture("notebook")
+	await _click_chapter("profile")
+	check(not book._notebook.is_visible_in_tree(), "leaving the notebook hides ink on other journal pages")
+
+
+func _notebook_point(x: float, y: float) -> Vector2:
+	return main.main_camera.unproject_position(book._notebook.to_global(Vector3(x, y, 0.10)))
+
+
+func _notebook_alpha(image: Image, point: Vector2) -> float:
+	var pixel := book._notebook._page_point(main.main_camera, point)
+	return image.get_pixelv(Vector2i(pixel)).a if pixel.is_finite() and image != null and not image.is_empty() else -1.0
+
+
+func _mouse_button(point: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.global_position = point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	viewport.push_input(event, true)
+
+
+func _notebook_drag(point: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = point
+	event.global_position = point
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	viewport.push_input(event, true)
+
+
 func _check_narrow_reading() -> void:
 	_move_pointer(Vector2(8, 8))
 	_press_key(KEY_J)
 	await _wait_until(func(): return book.is_open())
 	book.set_chapter(_chapter_index("cards"))
-	await settle(0.35)
+	await _wait_until(func(): return book.is_open())
 	var entries: Array = _chapter("cards")["entries"]
 	var longest_index := 0
 	for index in range(entries.size()):
 		if str(entries[index]["body"]).length() > str(entries[longest_index]["body"]).length():
 			longest_index = index
 	book.select_entry(longest_index)
-	await settle(0.35)
+	await _wait_until(func(): return book.is_open())
 	await capture("longest")
 	check(book._body_pages.size() > 1, "the longest card entry offers physical continuation pages")
 	if book._body_pages.size() > 1:
@@ -423,20 +494,15 @@ func _click_button(action: String) -> void:
 	check(Rect2(Vector2.ZERO, Vector2(viewport.size)).has_point(point), "journal control is visible: " + action)
 	var old_index_page := book.index_page
 	var old_entry_index := book.entry_index
-	var old_index_text := (book._buttons["entry:0"]["label"] as Label3D).text
-	var old_body_text := book._body_label.text
+	var old_index_text := (book._buttons["entry:0"]["label"] as Label3D).text if action.begins_with("index_") else ""
+	var old_body_text := book._body_label.text if action.begins_with("body_") else ""
 	var old_tabs: Array = []
 	for index in range(book.chapters.size()):
 		old_tabs.append(book._buttons["chapter:%d" % index]["node"])
 	_move_pointer(point)
 	for pressed in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.position = point
-		event.global_position = point
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = pressed
-		viewport.push_input(event, true)
-	# Assert before a frame or tween can advance: only chapter tabs turn a leaf.
+		_mouse_button(point, pressed)
+	# Inspect the transition before the first animation frame.
 	if action.begins_with("chapter:"):
 		check(book._flipping and book._page_leaf != null and not book._paper_contents.visible, "category click starts the physical page animation: " + action)
 		check(old_tabs.all(func(tab: Node3D): return tab.is_visible_in_tree() and tab.get_parent() == book._tab_contents), "all sidebar tabs stay visible while the page contents turn")
@@ -444,11 +510,11 @@ func _click_button(action: String) -> void:
 		var entry: Dictionary = book.chapters[book.chapter_index]["entries"][book.entry_index]
 		check(book.is_open() and book._page_leaf == null and book.entry_index != old_entry_index and book._entry_title.text == str(entry["title"]), "entry click updates its printed text immediately without a page animation")
 	elif action.begins_with("index_"):
-		check(book.is_open() and book._page_leaf == null and book.index_page != old_index_page and (book._buttons["entry:0"]["label"] as Label3D).text != old_index_text, "index-page click updates the visible list immediately without a page animation")
+		check(book._flipping and book.index_page != old_index_page and (book._buttons["entry:0"]["label"] as Label3D).text != old_index_text, "index-page click turns the sheet to the new list")
 	elif action.begins_with("body_"):
-		check(book.is_open() and book._page_leaf == null and book._body_label.text != old_body_text and book._body_label.text == book._body_pages[book.body_page], "body-page click updates its printed text immediately without a page animation")
+		check(book._flipping and book._body_label.text != old_body_text and book._body_label.text == book._body_pages[book.body_page], "body-page click turns the sheet to the new text")
 	check(_screen_filters_unchanged(), "physical journal interaction leaves the camera filters unchanged: " + action)
-	await settle(0.35)
+	await _wait_until(func(): return book.is_open())
 	check(range(book.chapters.size()).all(func(index: int): return book._buttons["chapter:%d" % index]["node"] == old_tabs[index] and (old_tabs[index] as Node3D).is_visible_in_tree()), "journal interaction reuses the same visible sidebar tab nodes")
 
 

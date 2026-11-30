@@ -4,6 +4,8 @@ extends Node3D
 signal finished
 
 const VOICE := preload("res://scripts/SatanLaughAudio.gd")
+const OPENING_SHAFT := preload("res://scenes/main/OpeningShaft.tscn")
+const OPENING_FALL := preload("res://scripts/main/OpeningFall.gd")
 const DIALOGUE_STYLE := preload("res://scripts/ui/DialogueStyle.gd")
 const LIGHTS_ON_SOUND := preload("res://assets/sounds/SFX/scare.mp3")
 const VOICE_PITCH_OFFSET := -16.0
@@ -15,6 +17,22 @@ const SENTENCES: Array[String] = [
 	"Und baust dir dein Deck in der Collection.",
 	"Wenn du das gemacht hast, komm wieder zu mir. Ich zeig dir, wie das läuft.",
 ]
+
+
+const RETURN_SENTENCES: Array[String] = [
+	"Hallo, %s. Du bist ja wieder hier.",
+	"Du weißt ja, wie es läuft.",
+	"Weiter geht’s.",
+]
+
+static func localized_sentences(addressee: String = "", returning := false) -> Array[String]:
+	var lines := RETURN_SENTENCES if returning else SENTENCES
+	var fallback := "El Chipi" if returning else Localization.text("Abschaum")
+	var result: Array[String] = []
+	result.append(Localization.format_text(lines[0], [fallback if addressee.is_empty() else addressee]))
+	for index in range(1, lines.size()):
+		result.append(Localization.text(lines[index]))
+	return result
 
 @export_range(0.1, 30.0, 0.1) var camera_duration := 12.0
 @export_range(1.0, 200.0, 1.0) var characters_per_second := 32.0
@@ -42,15 +60,18 @@ var _sentence_index := -1
 var _characters := 0.0
 var _hold_remaining := 0.0
 var _player_name := ""
+var _returning := false
 var _presentation_captured := false
+var _fall: OPENING_FALL
 
 
-func start(scene: Node3D, scene_camera: Camera3D, satan: Sprite3D) -> void:
+func start(scene: Node3D, scene_camera: Camera3D, satan: Sprite3D, returning := false) -> void:
 	if active:
 		return
 	camera = scene_camera
 	actor = satan
 	active = true
+	_returning = returning
 	_player_name = NetworkManager.get_local_persona_name()
 	_camera_pose = camera.global_transform
 	_camera_mask = camera.cull_mask
@@ -72,6 +93,21 @@ func start(scene: Node3D, scene_camera: Camera3D, satan: Sprite3D) -> void:
 	darkness.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	darkness.sky = null
 	camera.environment = darkness
+	if _returning or not GameCurrency.opening_fall_landed:
+		_fall = OPENING_SHAFT.instantiate()
+		add_child(_fall)
+		if not _returning:
+			_fall.landed.connect(GameCurrency.complete_opening_fall)
+		_fall.finished.connect(_start_dialogue)
+		_fall.start(camera)
+	else:
+		_start_dialogue()
+
+
+func _start_dialogue() -> void:
+	if is_instance_valid(_fall):
+		_fall.queue_free()
+		_fall = null
 	var eyes := actor.global_position + Vector3.UP * actor.pixel_size * 6.0 * actor.global_basis.get_scale().y
 	camera.global_position = eyes + Vector3(0, 0, 0.55)
 	camera.look_at(eyes, Vector3.UP)
@@ -161,12 +197,13 @@ func _layout_dialog() -> void:
 
 func _show_sentence() -> void:
 	_sentence_index += 1
-	if _sentence_index >= SENTENCES.size():
+	var lines := localized_sentences(_player_name, _returning)
+	if _sentence_index >= lines.size():
 		_dialog_finished = true
 		_hint.hide()
 		_try_finish()
 		return
-	_body.text = Localization.format_text(SENTENCES[0], [_player_name if not _player_name.is_empty() else Localization.text("Abschaum")]) if _sentence_index == 0 else Localization.text(SENTENCES[_sentence_index])
+	_body.text = lines[_sentence_index]
 	_body.visible_characters = 0
 	_characters = 0.0
 	_hold_remaining = sentence_hold
@@ -182,7 +219,7 @@ func _finish_sentence() -> void:
 
 
 func _process(delta: float) -> void:
-	if not active:
+	if not active or is_instance_valid(_fall):
 		return
 	_layout_dialog()
 	if _dialog_finished:
@@ -206,7 +243,7 @@ func _input(event: InputEvent) -> void:
 	if not active:
 		return
 	get_viewport().set_input_as_handled()
-	if _sentence_index < 0 or _dialog_finished:
+	if is_instance_valid(_fall) or _sentence_index < 0 or _dialog_finished:
 		return
 	var advance: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed
 	advance = advance or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER])
@@ -222,6 +259,11 @@ func _try_finish() -> void:
 	if not active or not _dialog_finished or not _camera_finished:
 		return
 	active = false
+	if _returning:
+		_restore_presentation()
+		finished.emit()
+		queue_free()
+		return
 	GameCurrency.complete_greeting()
 	_restore_presentation()
 	# Keep the reveal sound alive after this temporary greeting node is freed.
@@ -246,6 +288,8 @@ func cancel() -> void:
 
 
 func _restore_presentation() -> void:
+	if is_instance_valid(_fall):
+		_fall.stop()
 	if _camera_tween != null:
 		_camera_tween.kill()
 	if is_instance_valid(_voice):

@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "exit_code": 0,
+  "signal": null,
+  "timed_out": false,
+  "output_overflow": false,
+  "completion_marker_found": true,
+  "engine_errors": [],
+  "elapsed_ms": 7463,
+  "stdout": "Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org\r\nVulkan 1.4.359 - Forward+ - Using Device #0: AMD - AMD Radeon RX 7600\r\n\r\nCardDatabase geladen: 123 Karten\r\nPASS: the fixture owns the ritual shotgun\r\nPASS: kill: the real cinematic remains locked before leaving\r\nPASS: kill: no defeated sentence or extra button is shown\r\nPASS: kill: the ending waits before fading automatically\r\nPASS: kill: the fade opens credits automatically\r\nPASS: kill: the credits remain unpaused\r\nPASS: kill: Main and its cinematic are disposed\r\nPASS: kill: the ending stays saved\r\nPASS: mercy: the real cinematic remains locked before leaving\r\nPASS: mercy: no defeated sentence or extra button is shown\r\nPASS: mercy: the ending waits before fading automatically\r\nPASS: mercy: the fade opens credits automatically\r\nPASS: mercy: the credits remain unpaused\r\nPASS: mercy: Main and its cinematic are disposed\r\nPASS: mercy: the ending stays saved\r\nFINISHER_CREDITS_TRANSITION_TESTS: PASS (15 checks)\r\n",
+  "stderr": "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).\r\n   at: cleanup (core/object/object.cpp:2378)\r\n",
+  "pid": 23824
+}

@@ -34,6 +34,7 @@ const COVERED_TYPES := [
 	"last_stand", "execute", "shield_first_hit", "swarm_power",
 	"grave_return", "draw_on_death", "curse", "swap_stats", "random_damage",
 	"bodyguard", "neighbor_heal", "eternal_suffering",
+	"eternal_rage", "sauna", "insurance",
 ]
 var checks := 0
 var failures := 0
@@ -81,6 +82,8 @@ func _run() -> void:
 		await _check_lava_and_draw(side)
 		await _check_bodyguard(side)
 		await _check_neighbor_heal(side)
+		_check_shiny(side)
+		await _check_new_effect_smoke(side)
 	await _drain_death_animations()
 	for finished_table: AuditTable in [table, mirror]:
 		finished_table._retire_online_battle_presentation()
@@ -101,6 +104,8 @@ func _run() -> void:
 	await get_tree().process_frame
 	camera.queue_free()
 	camera = null
+	# Let the last cancelled typewriter character timers retire before exit.
+	await get_tree().create_timer(0.1).timeout
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_finish.call_deferred()
@@ -147,6 +152,94 @@ func _make_table(camera: Camera3D) -> AuditTable:
 	return result
 
 
+func _check_new_effect_smoke(side: String) -> void:
+	_reset()
+	var attacker := _spawn(side, 0, 12, 40, [{"type": "eternal_rage"}])
+	var target := _spawn(_opponent(side), 2, 0, 5)
+	var left := _spawn(_opponent(side), 1, 0, 20)
+	var right := _spawn(_opponent(side), 3, 0, 20)
+	await table._resolve_duel(attacker, target, side)
+	check(left.current_hp == 16 and right.current_hp == 17, side + " Eternal Rage splits seven excess damage as four and three")
+	_reset()
+	var sauna := _spawn(side, 0, 0, 10, [{"type": "sauna"}])
+	var ally := _spawn(side, 1, 0, 10)
+	sauna.take_damage(5)
+	ally.take_damage(5)
+	var deck: Array[Dictionary] = table._player_deck if side == "player" else table._enemy_deck
+	for index in range(5):
+		deck.append(CardDatabase.get_card("corpse").duplicate(true))
+	await table._apply_start_turn_effects(side)
+	check(sauna.current_hp == 7 and ally.current_hp == 7, side + " Sauna heals the full team for half the reserve rounded down")
+	_reset()
+	var insured := _spawn(side, 0, 0, 5, [{"type": "insurance"}])
+	_spawn(side, 4, 0, 20)
+	var before := GameCurrency.coins
+	table._apply_guarded_damage(insured, 2, null)
+	table._apply_guarded_damage(insured, 20, null)
+	table._award_event_for_death(insured)
+	table._award_event_for_death(insured)
+	check(insured.insurance_hits == 2 and is_equal_approx(GameCurrency.coins, before + (2.0 if side == "player" else 0.0)), side + " Insurance pays two real hits once to the local owner only")
+
+
+func _check_shiny(side: String) -> void:
+	_reset()
+	var source := _spawn(side, 0, 2, 10, [{"type": "shiny"}])
+	var ally := _spawn(side, 1, 4, 12)
+	var enemy := _spawn(_opponent(side), 0, 3, 20)
+	ally.take_damage(5)
+	table._prepare_shiny_turn()
+	table._advance_shiny_rounds()
+	check(source.shiny_survived_rounds == 0 and ally.attack_value == 4, side + " Shiny waits for two complete turns")
+	table._advance_shiny_rounds()
+	check(source.shiny_survived_turns == 1, side + " duplicate completion cannot age Shiny twice")
+	for expected_bonus: int in [1, 2, 3]:
+		if expected_bonus > 1:
+			table._prepare_shiny_turn()
+			table._advance_shiny_rounds()
+		table._prepare_shiny_turn()
+		table._advance_shiny_rounds()
+		var total := roundi(expected_bonus * (expected_bonus + 1) / 2.0)
+		check(source.shiny_survived_rounds == expected_bonus and source.attack_value == 2 + total and source.max_hp == 10 + total, side + " Shiny grows team and itself after round %d" % expected_bonus)
+		check(ally.attack_value == 4 + total and ally.max_hp == 12 + total and ally.current_hp == 7 + total, side + " team boost preserves existing damage")
+	check(enemy.attack_value == 3 and enemy.current_hp == 20, side + " Shiny never boosts the opposing row")
+	var data := source.card_data.duplicate(true)
+	var snapshot := source.get_network_state()
+	var remote := _spawn(_opponent(side), 1, 1, 1)
+	remote.apply_network_state(snapshot)
+	remote.apply_network_state(snapshot)
+	check(remote.shiny_survived_rounds == 3 and remote.attack_value == 8 and remote.max_hp == 16, side + " repeated snapshots preserve age and stats without applying another boost")
+	var stolen := source.export_event_deck_card()
+	remote.setup(stolen)
+	check(remote.shiny_survived_rounds == 3 and remote.attack_value == 8, side + " stolen Shiny carries its battle age and earned stats")
+	remote.setup(data)
+	check(remote.shiny_survived_rounds == 0 and remote.shiny_survived_turns == 0 and remote.attack_value == 2, side + " fresh setup clears Shiny age and battle buffs")
+	table._prepare_shiny_turn()
+	var late := _spawn(side, 2, 1, 10, [{"type": "shiny"}])
+	table._advance_shiny_rounds()
+	check(late.shiny_survived_turns == 0, side + " a replacement does not count its partial arrival turn")
+	table._prepare_shiny_turn()
+	table._advance_shiny_rounds()
+	check(source.shiny_survived_rounds == 4 and late.shiny_survived_rounds == 0 and late.shiny_survived_turns == 1, side + " each source has its own survival clock")
+	table._prepare_shiny_turn()
+	table._advance_shiny_rounds()
+	check(late.shiny_survived_rounds == 1 and ally.attack_value == 15, side + " a younger Shiny contributes its own round count")
+	table._prepare_shiny_turn()
+	table._advance_shiny_rounds()
+	check(source.shiny_survived_rounds == 5 and ally.attack_value == 20, side + " older Shiny keeps increasing independently")
+	var before := ally.attack_value
+	table._prepare_shiny_turn()
+	late.take_damage(999)
+	table._advance_shiny_rounds()
+	check(ally.attack_value == before, side + " dead Shiny cannot grant its pending round bonus")
+	table._online_mode = true
+	table._online_is_host = false
+	var age := source.shiny_survived_rounds
+	table._prepare_shiny_turn()
+	table._advance_shiny_rounds()
+	check(source.shiny_survived_rounds == age and ally.attack_value == before, side + " clients never advance the authoritative Shiny effect")
+	table._online_mode = false
+
+
 func _check_catalog_coverage() -> void:
 	var types := {}
 	var catalog: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/effects.json"))
@@ -187,6 +280,10 @@ func _spawn(side: String, slot: int, attack: int, health: int, effects: Array = 
 	data["attack"] = attack
 	data["defense"] = health
 	data["animated"] = false
+	# Fixture shorthand for the Holo variant, never a production effect.
+	if effects.any(func(effect: Dictionary) -> bool: return effect.get("type", "") == "shiny"):
+		data["is_holo"] = true
+		effects = effects.filter(func(effect: Dictionary) -> bool: return effect.get("type", "") != "shiny")
 	data["effects"] = effects.duplicate(true)
 	data["active_effects"] = effects.duplicate(true)
 	var deck: Array[Dictionary] = table._player_deck if side == "player" else table._enemy_deck

@@ -1,0 +1,633 @@
+[gd_scene load_steps=50 format=3 uid="uid://b4nckefdu7yac"]
+
+[ext_resource type="Script" uid="uid://ds0h8vvktqtxu" path="res://scripts/ending/InstrumentCluster.gd" id="Cluster"]
+[ext_resource type="Shader" uid="uid://bbgxidfp1u5l8" path="res://scenes/ending/dial_face.gdshader" id="DialShader"]
+[ext_resource type="Script" uid="uid://dchh2otwh68i5" path="res://scripts/ending/Cockpit.gd" id="DriverDisplays"]
+[ext_resource type="FontFile" uid="uid://byj0nnjh637o8" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="Font"]
+[ext_resource type="Texture2D" uid="uid://c7ps3p6ik14ou" path="res://assets/ending/highway/tachometer.png" id="RpmFace"]
+[ext_resource type="Texture2D" uid="uid://bfnbwit2x3ud" path="res://assets/ending/highway/speedometer.png" id="SpeedFace"]
+
+[sub_resource type="StandardMaterial3D" id="Oxblood"]
+albedo_color = Color(0.45098, 0.24314, 0.25882, 1)
+metallic = 0.35
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="Mesh_BurgundyBonnet"]
+material = SubResource("Oxblood")
+size = Vector3(1.81, 0.105, 1.51)
+
+[sub_resource type="BoxMesh" id="Mesh_LeftBonnetCrease"]
+material = SubResource("Oxblood")
+size = Vector3(0.024, 1.38324, 0.019)
+
+[sub_resource type="StandardMaterial3D" id="GrainedVinyl"]
+albedo_color = Color(0.20392, 0.21961, 0.23529, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="Mesh_LeftPillar"]
+material = SubResource("GrainedVinyl")
+size = Vector3(0.105, 1.36509, 0.115)
+
+[sub_resource type="StandardMaterial3D" id="Rubber"]
+albedo_color = Color(0.12941, 0.1451, 0.16471, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="Mesh_LeftPillarSeal"]
+material = SubResource("Rubber")
+size = Vector3(0.028, 1.35329, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh_LeftDoor"]
+material = SubResource("GrainedVinyl")
+size = Vector3(0.12, 0.52, 1.8)
+
+[sub_resource type="BoxMesh" id="Mesh_LeftWindowSill"]
+material = SubResource("Rubber")
+size = Vector3(0.136, 0.062, 1.68)
+
+[sub_resource type="StandardMaterial3D" id="Walnut"]
+albedo_color = Color(0.46275, 0.29804, 0.22353, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="Mesh_LeftDoorInlay"]
+material = SubResource("Walnut")
+size = Vector3(0.018, 0.031, 1.38)
+
+[sub_resource type="BoxMesh" id="Mesh_Headliner"]
+material = SubResource("Rubber")
+size = Vector3(1.79, 0.086, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh_DashPad"]
+material = SubResource("GrainedVinyl")
+size = Vector3(1.94, 0.16, 0.49)
+
+[sub_resource type="BoxMesh" id="Mesh_DashFascia"]
+material = SubResource("Rubber")
+size = Vector3(1.86, 0.27, 0.24)
+
+[sub_resource type="BoxMesh" id="Mesh_Veneer"]
+material = SubResource("Walnut")
+size = Vector3(1.25, 0.048, 0.027)
+
+[sub_resource type="StandardMaterial3D" id="BrushedMetal"]
+albedo_color = Color(0.44314, 0.45098, 0.44706, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="Mesh_FineTrim"]
+material = SubResource("BrushedMetal")
+size = Vector3(1.2, 0.009, 0.012)
+
+[sub_resource type="BoxMesh" id="Mesh_Glovebox"]
+material = SubResource("GrainedVinyl")
+size = Vector3(0.57, 0.161, 0.04)
+
+[sub_resource type="BoxMesh" id="Mesh_GloveboxLatch"]
+material = SubResource("BrushedMetal")
+size = Vector3(0.105, 0.019, 0.014)
+
+[sub_resource type="BoxMesh" id="Mesh_GaugeHood"]
+material = SubResource("Rubber")
+size = Vector3(0.49, 0.223, 0.3)
+
+[sub_resource type="BoxMesh" id="Mesh_GaugeLip"]
+material = SubResource("GrainedVinyl")
+size = Vector3(0.52, 0.029, 0.29)
+
+[sub_resource type="ShaderMaterial" id="SpeedometerPrint"]
+render_priority = 0
+shader = ExtResource("DialShader")
+shader_parameter/dial = ExtResource("SpeedFace")
+shader_parameter/diameter = 0.196
+
+[sub_resource type="CylinderMesh" id="DialDrum"]
+top_radius = 0.098
+bottom_radius = 0.098
+height = 0.036
+radial_segments = 48
+rings = 0
+
+[sub_resource type="TorusMesh" id="DialBezel"]
+material = SubResource("BrushedMetal")
+inner_radius = 0.095
+outer_radius = 0.104
+rings = 40
+ring_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="NeedlePaint"]
+shading_mode = 0
+albedo_color = Color(1, 0.38, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="Pointer"]
+material = SubResource("NeedlePaint")
+size = Vector3(0.0037, 0.084, 0.0025)
+
+[sub_resource type="CylinderMesh" id="PivotCap"]
+material = SubResource("BrushedMetal")
+top_radius = 0.007
+bottom_radius = 0.007
+height = 0.004
+radial_segments = 12
+rings = 0
+
+[sub_resource type="ShaderMaterial" id="TachometerPrint"]
+render_priority = 0
+shader = ExtResource("DialShader")
+shader_parameter/dial = ExtResource("RpmFace")
+shader_parameter/diameter = 0.196
+
+[sub_resource type="StandardMaterial3D" id="DeepRecess"]
+albedo_color = Color(0.07843, 0.09804, 0.1098, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="Mesh_VentFrame0"]
+material = SubResource("DeepRecess")
+size = Vector3(0.17, 0.079, 0.023)
+
+[sub_resource type="BoxMesh" id="Mesh_Vent0Slat0"]
+material = SubResource("BrushedMetal")
+size = Vector3(0.15, 0.005, 0.011)
+
+[sub_resource type="BoxMesh" id="Mesh_RadioSurround"]
+material = SubResource("DeepRecess")
+size = Vector3(0.4, 0.116, 0.04)
+
+[sub_resource type="CylinderMesh" id="Mesh_RadioKnob0"]
+material = SubResource("GrainedVinyl")
+top_radius = 0.023
+bottom_radius = 0.025
+height = 0.028
+radial_segments = 10
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="Leather"]
+albedo_color = Color(0.23922, 0.20392, 0.18824, 1)
+roughness = 0.85
+
+[sub_resource type="TorusMesh" id="Mesh_Rim"]
+material = SubResource("Leather")
+inner_radius = 0.175
+outer_radius = 0.208
+rings = 24
+ring_segments = 6
+
+[sub_resource type="BoxMesh" id="Mesh_Spoke0"]
+material = SubResource("Rubber")
+size = Vector3(0.043, 0.189845, 0.03)
+
+[sub_resource type="BoxMesh" id="Mesh_Spoke2"]
+material = SubResource("Rubber")
+size = Vector3(0.043, 0.176182, 0.03)
+
+[sub_resource type="BoxMesh" id="Mesh_HornPad"]
+material = SubResource("GrainedVinyl")
+size = Vector3(0.162, 0.086, 0.054)
+
+[sub_resource type="BoxMesh" id="Mesh_HornBadge"]
+material = SubResource("BrushedMetal")
+size = Vector3(0.052, 0.009, 0.006)
+
+[sub_resource type="BoxMesh" id="Mesh_MirrorStem"]
+material = SubResource("Rubber")
+size = Vector3(0.032, 0.25632, 0.037)
+
+[sub_resource type="BoxMesh" id="Mesh_MirrorFrame"]
+material = SubResource("Rubber")
+size = Vector3(0.302, 0.089, 0.051)
+
+[sub_resource type="StandardMaterial3D" id="TintedMirror"]
+albedo_color = Color(0.18824, 0.2549, 0.31765, 1)
+roughness = 0.85
+
+[sub_resource type="QuadMesh" id="Mesh_MirrorGlass"]
+material = SubResource("TintedMirror")
+size = Vector2(0.28, 0.07)
+
+[node name="Cockpit" type="Node3D"]
+script = ExtResource("DriverDisplays")
+
+[node name="RearView" type="SubViewport" parent="."]
+handle_input_locally = false
+size = Vector2i(192, 52)
+render_target_update_mode = 0
+
+[node name="RearCamera" type="Camera3D" parent="RearView"]
+cull_mask = 1
+fov = 41.0
+far = 140.0
+
+[node name="BurgundyBonnet" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.998488, -0.0549723, 0, 0.0549723, 0.998488, 0, 0.92, -1.7)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_BurgundyBonnet")
+
+[node name="LeftBonnetCrease" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99788, -0.065065, 0.001364, 0, 0.020965, 0.99978, -0.065079, -0.997661, 0.020921, -0.775, 1.0055, -1.71)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftBonnetCrease")
+
+[node name="LeftPillar" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.98965, 0.084976, -0.115633, -0.143499, 0.586044, -0.797471, 0, 0.805811, 0.592173, -0.878, 1.4, -0.33)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftPillar")
+
+[node name="LeftPillarSeal" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.989488, 0.084239, -0.11755, -0.144617, 0.576373, -0.804289, 0, 0.812833, 0.582496, -0.83, 1.41, -0.33)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftPillarSeal")
+
+[node name="LeftDoor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.968, 0.7, 0.12)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftDoor")
+
+[node name="LeftWindowSill" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.963, 0.975, 0.05)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftWindowSill")
+
+[node name="LeftDoorInlay" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.865, 0.17)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftDoorInlay")
+
+[node name="RightBonnetCrease" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99788, 0.065065, -0.001364, 0, 0.020965, 0.99978, 0.065079, -0.997661, 0.020921, 0.775, 1.0055, -1.71)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftBonnetCrease")
+
+[node name="RightPillar" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.98965, -0.084976, 0.115633, 0.143499, 0.586044, -0.797471, 0, 0.805811, 0.592173, 0.878, 1.4, -0.33)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftPillar")
+
+[node name="RightPillarSeal" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.989488, -0.084239, 0.11755, 0.144617, 0.576373, -0.804289, 0, 0.812833, 0.582496, 0.83, 1.41, -0.33)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftPillarSeal")
+
+[node name="RightDoor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.968, 0.7, 0.12)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftDoor")
+
+[node name="RightWindowSill" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.963, 0.975, 0.05)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftWindowSill")
+
+[node name="RightDoorInlay" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.865, 0.17)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_LeftDoorInlay")
+
+[node name="Headliner" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.998988, 0.0449848, 0, -0.0449848, 0.998988, 0, 1.825, 0.17)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Headliner")
+
+[node name="DashPad" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9998, 0.0199987, 0, -0.0199987, 0.9998, 0, 0.92, -0.7)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_DashPad")
+
+[node name="DashFascia" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.765, -0.6)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_DashFascia")
+
+[node name="Footwell" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1.15, 0, 0.43, -0.65)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_DashFascia")
+
+[node name="Veneer" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 0.883, -0.467)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Veneer")
+
+[node name="FineTrim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.852, -0.45)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_FineTrim")
+
+[node name="Glovebox" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.756, -0.47)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Glovebox")
+
+[node name="GloveboxLatch" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.63, 0.788, -0.444)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_GloveboxLatch")
+
+[node name="GaugeHood" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.992809, 0.119712, 0, -0.119712, 0.992809, -0.38, 1.096, -0.606)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_GaugeHood")
+
+[node name="GaugeLip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.995953, 0.0898786, 0, -0.0898786, 0.995953, -0.38, 1.212, -0.58)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_GaugeLip")
+
+[node name="Instruments" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.992809, 0.119712, 0, -0.119712, 0.992809, -0.38, 1.093, -0.452)
+script = ExtResource("Cluster")
+
+[node name="Speedometer" type="Node3D" parent="Instruments"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.111, 0, 0)
+
+[node name="Cylinder" type="MeshInstance3D" parent="Instruments/Speedometer"]
+transform = Transform3D(1, 0, 0, 0, 7.54979e-08, -1, 0, 1, 7.54979e-08, 0, 0, 0)
+layers = 2
+material_override = SubResource("SpeedometerPrint")
+cast_shadow = 0
+mesh = SubResource("DialDrum")
+
+[node name="Bezel" type="MeshInstance3D" parent="Instruments/Speedometer"]
+transform = Transform3D(1, 0, 0, 0, 7.54979e-08, -1, 0, 1, 7.54979e-08, 0, 0, 0.019)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("DialBezel")
+
+[node name="Needle" type="Node3D" parent="Instruments/Speedometer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.021)
+
+[node name="Pointer" type="MeshInstance3D" parent="Instruments/Speedometer/Needle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.031, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Pointer")
+
+[node name="Pin" type="MeshInstance3D" parent="Instruments/Speedometer"]
+transform = Transform3D(1, 0, 0, 0, 7.54979e-08, -1, 0, 1, 7.54979e-08, 0, 0, 0.024)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("PivotCap")
+
+[node name="Tachometer" type="Node3D" parent="Instruments"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.111, 0, 0)
+
+[node name="Cylinder" type="MeshInstance3D" parent="Instruments/Tachometer"]
+transform = Transform3D(1, 0, 0, 0, 7.54979e-08, -1, 0, 1, 7.54979e-08, 0, 0, 0)
+layers = 2
+material_override = SubResource("TachometerPrint")
+cast_shadow = 0
+mesh = SubResource("DialDrum")
+
+[node name="Bezel" type="MeshInstance3D" parent="Instruments/Tachometer"]
+transform = Transform3D(1, 0, 0, 0, 7.54979e-08, -1, 0, 1, 7.54979e-08, 0, 0, 0.019)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("DialBezel")
+
+[node name="Needle" type="Node3D" parent="Instruments/Tachometer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.021)
+
+[node name="Pointer" type="MeshInstance3D" parent="Instruments/Tachometer/Needle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.031, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Pointer")
+
+[node name="Pin" type="MeshInstance3D" parent="Instruments/Tachometer"]
+transform = Transform3D(1, 0, 0, 0, 7.54979e-08, -1, 0, 1, 7.54979e-08, 0, 0, 0.024)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("PivotCap")
+
+[node name="VentFrame0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.09, 0.973, -0.442)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_VentFrame0")
+
+[node name="Vent0Slat0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.09, 0.945, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent0Slat1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.09, 0.962, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent0Slat2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.09, 0.979, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent0Slat3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.09, 0.996, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="VentFrame1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.973, -0.442)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_VentFrame0")
+
+[node name="Vent1Slat0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.31, 0.945, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent1Slat1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.31, 0.962, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent1Slat2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.31, 0.979, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent1Slat3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.31, 0.996, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="VentFrame2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.76, 0.973, -0.442)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_VentFrame0")
+
+[node name="Vent2Slat0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.76, 0.945, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent2Slat1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.76, 0.962, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent2Slat2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.76, 0.979, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent2Slat3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, 0.76, 0.996, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="VentFrame3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.81, 0.973, -0.442)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_VentFrame0")
+
+[node name="Vent3Slat0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, -0.81, 0.945, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent3Slat1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, -0.81, 0.962, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent3Slat2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, -0.81, 0.979, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="Vent3Slat3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.988771, 0.149438, 0, -0.149438, 0.988771, -0.81, 0.996, -0.426)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Vent0Slat0")
+
+[node name="RadioSurround" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.77, -0.45)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_RadioSurround")
+
+[node name="RadioDisplay" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.78, -0.425)
+layers = 2
+pixel_size = 0.00055
+modulate = Color(0.75, 0.54, 0.3, 1)
+text = "FM   88.3"
+font = ExtResource("Font")
+font_size = 22
+
+[node name="RadioKnob0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 3.13916e-07, -1, 0, 1, 3.13916e-07, 0.012, 0.773, -0.417)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_RadioKnob0")
+
+[node name="RadioKnob1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 3.13916e-07, -1, 0, 1, 3.13916e-07, 0.342, 0.773, -0.417)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_RadioKnob0")
+
+[node name="WheelMount" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.961055, 0.276356, 0, -0.276356, 0.961055, -0.38, 0.848, -0.26)
+
+[node name="Wheel" type="Node3D" parent="WheelMount"]
+
+[node name="Rim" type="MeshInstance3D" parent="WheelMount/Wheel"]
+transform = Transform3D(1, 0, 0, 0, 3.13916e-07, -1, 0, 1, 3.13916e-07, 0, 0, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Rim")
+
+[node name="Spoke0" type="MeshInstance3D" parent="WheelMount/Wheel"]
+transform = Transform3D(0.084354, -0.995551, -0.04199, 0.996436, 0.084279, 0.003555, 0, -0.04214, 0.999112, -0.0945, -0.006, 0.004)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Spoke0")
+
+[node name="Spoke1" type="MeshInstance3D" parent="WheelMount/Wheel"]
+transform = Transform3D(0.084354, 0.995551, 0.04199, -0.996436, 0.084279, 0.003555, 0, -0.04214, 0.999112, 0.0945, -0.006, 0.004)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Spoke0")
+
+[node name="Spoke2" type="MeshInstance3D" parent="WheelMount/Wheel"]
+transform = Transform3D(-1, 0, 0, 0, -0.998969, -0.045408, 0, -0.045408, 0.998969, 0, -0.102, 0.004)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_Spoke2")
+
+[node name="HornPad" type="MeshInstance3D" parent="WheelMount/Wheel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.006, 0.018)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_HornPad")
+
+[node name="HornBadge" type="MeshInstance3D" parent="WheelMount/Wheel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.047)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_HornBadge")
+
+[node name="MirrorStem" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, -0.351123, -0.936329, 0, -0.936329, 0.351123, 0.04, 1.72, -0.265)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_MirrorStem")
+
+[node name="MirrorFrame" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.995491, -0.00426713, -0.0947611, 0, 0.998988, -0.0449848, 0.0948572, 0.044782, 0.994483, 0.05, 1.623, -0.35)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_MirrorFrame")
+
+[node name="MirrorGlass" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.995491, -0.00426713, -0.0947611, 0, 0.998988, -0.0449848, 0.0948572, 0.044782, 0.994483, 0.05, 1.622, -0.32)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("Mesh_MirrorGlass")
+
+[node name="CabinFill" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 1.43, 0.38)
+light_color = Color(0.72, 0.8, 0.91, 1)
+light_energy = 0.78
+light_cull_mask = 2
+omni_range = 2.0
+omni_attenuation = 0.8

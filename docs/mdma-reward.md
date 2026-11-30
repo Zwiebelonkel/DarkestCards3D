@@ -39,6 +39,14 @@ standard stereo does not provide a dedicated rear speaker or HRTF processing.
 Pause freezes the countdown, delay timer and playing clips together. Expiry,
 replacement by an admin drop, and scene exit stop all clips and pending callbacks.
 
+Every spoken name also appears at the bottom center, regardless of SFX/Master
+volume or mute. The existing pixel font rises from below the screen with a small
+pop; each letter gently sways, tilts and breathes independently. The name fades
+before the next clip, and the separator displays no text. The overlay scales with
+the viewport, ignores mouse input, pauses with playback, and clears immediately
+on expiry, replacement or scene exit. Text is drawn above the psychedelic pass
+for readability. `scripts/ui/MdmaNamePopup.gd` owns this presentation.
+
 `progression/mdma_consumed` records use history independently from
 `progression/mdma_package_pending`. Unlock eligibility is derived from story
 completion. Failed save transactions restore the previous currency, story and

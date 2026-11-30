@@ -26,3 +26,9 @@ const SENTENCES: Array[String] = [
 	"Bis zum nächsten Schritt kannst du hier kurz durchatmen.",
 ]
 
+const REPAIR_BOT_HINTS: Array[String] = [
+	"Dein kleiner Mechaniker trägt mehr mit sich, als seine Vorderseite verrät.",
+	"Manche Geheimnisse zeigen sich erst, wenn du eine Karte von der anderen Seite betrachtest.",
+	"Was dein metallener Helfer hinter sich trägt, könnte einer stillen Maschine eine Antwort entlocken.",
+]
+

@@ -88,7 +88,7 @@ func _run() -> void:
 	await _settle(0.8)
 	check(CollectionManager.get_amount("toilet_paper") == 0 and CollectionManager.get_amount("holy_water") == 1,
 		"a real tray click consumes Klopapier and grants exactly one Weihwasser")
-	check(main.get_node_or_null("PrisonerHolyWaterReveal") != null, "the Holy Water reward is revealed in front of the exploration camera")
+	check(main.main_camera.get_node_or_null("PrisonerHolyWaterReveal") != null, "the Holy Water reward is revealed in front of the exploration camera")
 	check(not tray._key_tiles.has("toilet_paper") and GameCurrency.get_coin_cents() == currency_before,
 		"the consumed item leaves the tray without changing money")
 	await _capture("holy-water-reward")

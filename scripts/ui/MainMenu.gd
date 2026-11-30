@@ -40,7 +40,8 @@ func _ready() -> void:
 	character_button = Button.new()
 	character_button.name = "CharacterButton"
 	character_button.text = "Create Character"
-	character_button.custom_minimum_size.y = 44
+	character_button.custom_minimum_size.y = 46
+	character_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	settings_button.get_parent().add_child(character_button)
 	settings_button.get_parent().move_child(character_button, settings_button.get_index())
 	character_button.pressed.connect(character_customizer.open)
@@ -124,11 +125,20 @@ func _set_status(key: String, values: Array, is_error: bool = false) -> void:
 	_status_values = values
 	_status_is_error = is_error
 	slot_status.text = Localization.format_text(key, values) if not key.is_empty() else ""
+	slot_status.visible = not key.is_empty()
 	slot_status.modulate = Color("ff8982") if _status_is_error else Color("bacf9d")
 
 
 func _update_menu_layout() -> void:
 	var width := minf(1100.0, maxf(get_viewport().get_visible_rect().size.x - 48.0, 280.0))
+	var compact := width < 700.0
+	if compact != pack_opening_button.has_theme_font_size_override("font_size"):
+		for button: Button in pack_opening_button.get_parent().get_children():
+			button.custom_minimum_size.y = 36.0 if compact else 46.0
+			if compact:
+				button.add_theme_font_size_override("font_size", 16)
+			else:
+				button.remove_theme_font_size_override("font_size")
 	menu_panel.custom_minimum_size.x = width
 	menu_container.offset_left = -width * 0.5
 	menu_container.offset_right = width * 0.5

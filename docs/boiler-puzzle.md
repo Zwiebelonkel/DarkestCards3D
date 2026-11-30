@@ -1,6 +1,6 @@
 # Boiler puzzle and Jester trade
 
-Set the basement boilers to **1: 3.4, 2: 5.1, 3: 5.8, 4: 1.8** and use the
+Set the basement boilers to **1: 3.4, 2: 5.1, 3: 5.8, 4: 1.3** and use the
 cocaine package at least once. The first-use flag is permanent; the visual
 effect does not need to be active. Both conditions can be fulfilled in either
 order. Training cannot grant the reward.

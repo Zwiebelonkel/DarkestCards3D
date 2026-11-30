@@ -2,6 +2,7 @@ extends Node
 
 const MAX_DECK_SIZE := 20
 const MAX_STARTING_HAND_SIZE := 5
+const AUTO_DECK := preload("res://scripts/deckbuilder/AutoDeckBuilder.gd")
 var SAVE_PATH: String:
 	get:
 		return SaveSlots.get_save_path("battle_deck.cfg")
@@ -144,6 +145,40 @@ func load_deck() -> void:
 func get_deck_cards() -> Array[String]:
 	_sanitize_deck()
 	return battle_deck.duplicate()
+
+
+func build_auto_deck() -> bool:
+	_sanitize_deck()
+	var old_cards := battle_deck.duplicate()
+	var old_instances := deck_instance_ids.duplicate()
+	var old_starting := starting_deck_indices.duplicate()
+	var pool: Array[Dictionary] = []
+	var upgraded_types := {}
+	for instance: Dictionary in CollectionManager.get_card_instances():
+		var card_id := str(instance.get("card_id", ""))
+		if not upgraded_types.has(card_id):
+			var base := CardDatabase.get_card(card_id)
+			upgraded_types[card_id] = CardUpgradeManager.apply_upgrades(card_id, base) if CardData.is_combat_card(base) else {}
+		var upgraded: Dictionary = upgraded_types[card_id]
+		if upgraded.is_empty():
+			continue
+		pool.append(CardData.with_instance_metadata(upgraded, instance))
+	var best := AUTO_DECK.best_cards(pool, MAX_DECK_SIZE)
+	battle_deck.clear()
+	deck_instance_ids.clear()
+	for card: Dictionary in best:
+		battle_deck.append(str(card["card_id"]))
+		deck_instance_ids.append(str(card["instance_id"]))
+	# Keep chosen opening copies in their slots when they survive selection.
+	starting_deck_indices.clear()
+	for index in old_starting:
+		starting_deck_indices.append(deck_instance_ids.find(old_instances[index]) if index >= 0 else -1)
+	if save_deck():
+		return true
+	battle_deck = old_cards
+	deck_instance_ids = old_instances
+	starting_deck_indices = old_starting
+	return false
 
 
 # Final battle/UI data retains the existing type-upgrade effect rules, then

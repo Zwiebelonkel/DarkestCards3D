@@ -144,7 +144,7 @@ func _run() -> void:
 	await _settle(0.8)
 	check(CollectionManager.get_amount("jester_eye") == 0 and CollectionManager.get_amount("crucifix") == 1,
 		"a real tray click consumes the eye and grants exactly one Crucifix")
-	var cross_reveal := main.main_camera.get_node_or_null("JesterCrucifixReveal") as Card3D
+	var cross_reveal := main.main_camera.get_node_or_null("JesterCrucifixReveal") as Node3D
 	check(cross_reveal != null, "the Crucifix is revealed at the Jester")
 	if cross_reveal != null:
 		check(not cross_reveal.top_level and not main.main_camera.is_position_behind(cross_reveal.global_position)
@@ -204,7 +204,7 @@ func _test_backend() -> void:
 	var manager := ControlledCollection.new()
 	add_child(manager)
 	GameCurrency.cocaine_consumed = false
-	var solution: Array[float] = [3.4, 5.1, 5.8, 1.8]
+	var solution: Array[float] = [3.4, 5.1, 5.8, 1.3]
 	check(manager.claim_boiler_puzzle_reward(solution).is_empty(), "knowing the solution cannot bypass first cocaine use")
 	GameCurrency.cocaine_consumed = true
 	for index in range(4):
@@ -212,8 +212,9 @@ func _test_backend() -> void:
 			var wrong := solution.duplicate()
 			wrong[index] += offset
 			check(manager.claim_boiler_puzzle_reward(wrong).is_empty(), "boiler %d off by %.1f cannot solve the puzzle" % [index + 1, offset])
-	check(manager.claim_boiler_puzzle_reward([5.1, 3.4, 1.8, 5.8]).is_empty(), "scene child order cannot replace actual boiler numbers")
-	for values: Array in [[3.4, 5.1, 5.8], [NAN, 5.1, 5.8, 1.8], [INF, 5.1, 5.8, 1.8]]:
+	check(manager.claim_boiler_puzzle_reward([3.4, 5.1, 5.8, 1.8]).is_empty(), "boiler four requires 1.3 rather than the old incorrect 1.8")
+	check(manager.claim_boiler_puzzle_reward([5.1, 3.4, 1.3, 5.8]).is_empty(), "scene child order cannot replace actual boiler numbers")
+	for values: Array in [[3.4, 5.1, 5.8], [NAN, 5.1, 5.8, 1.3], [INF, 5.1, 5.8, 1.3]]:
 		var invalid: Array[float] = []
 		invalid.assign(values)
 		check(manager.claim_boiler_puzzle_reward(invalid).is_empty(), "incomplete and nonfinite pressure inputs are rejected")
@@ -224,7 +225,7 @@ func _test_backend() -> void:
 	var before := manager.collection.duplicate(true)
 	check(manager.claim_boiler_puzzle_reward(solution).is_empty() and manager.collection == before, "a failed reward save preserves collection and completion history")
 	manager.reject_save = false
-	var reward := manager.claim_boiler_puzzle_reward([3.36, 5.14, 5.76, 1.84])
+	var reward := manager.claim_boiler_puzzle_reward([3.36, 5.14, 5.76, 1.34])
 	check(reward.get("card_id") == "jester_eye" and manager.get_amount("jester_eye") == 1, "the displayed tenths count and a failed save can retry")
 	check(manager.claim_boiler_puzzle_reward(solution).is_empty(), "the boiler reward is one-time")
 	GameCurrency._rescued_npcs["jester"] = false

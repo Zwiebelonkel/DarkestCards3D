@@ -71,16 +71,22 @@ static func compose_image(value: Variant) -> Image:
 	# Some render backends return the texture's backing image directly.
 	# Never tint that shared source when another preview asks for a new color.
 	var face: Image = FACES[appearance["face"]].get_image().duplicate() if FACES.has(appearance["face"]) else Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	if face.is_compressed():
+		face.decompress()
 	face.convert(Image.FORMAT_RGBA8)
 	var eye_color := Color.html(appearance["eye_color"])
 	_tint_white_pixels(face, eye_color)
 	if MOUTHS.has(appearance["mouth"]):
 		var mouth: Image = MOUTHS[appearance["mouth"]].get_image().duplicate()
+		if mouth.is_compressed():
+			mouth.decompress()
 		mouth.convert(Image.FORMAT_RGBA8)
 		_tint_white_pixels(mouth, eye_color)
 		face.blend_rect(mouth, Rect2i(Vector2i.ZERO, FRAME_SIZE), Vector2i.ZERO)
 	if HATS.has(appearance["hat"]):
 		var hat: Image = HATS[appearance["hat"]].get_image().duplicate()
+		if hat.is_compressed():
+			hat.decompress()
 		hat.convert(Image.FORMAT_RGBA8)
 		face.blend_rect(hat, Rect2i(Vector2i.ZERO, FRAME_SIZE), Vector2i.ZERO)
 	return face

@@ -19,7 +19,7 @@ void fragment() {
     vec2 uv = flame_uv + uv_offset;
 
     float vertical_intensity = (1.0 - flame_uv.y) * intensity;
-	
+
 	float time_seed = (NODE_POSITION_WORLD.x + NODE_POSITION_WORLD.y + NODE_POSITION_WORLD.z);
 	float frame_time = floor(TIME * framerate) / framerate;
 	float time = (frame_time * 10.0) + time_seed;

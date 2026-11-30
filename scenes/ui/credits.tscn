@@ -1,0 +1,107 @@
+[gd_scene load_steps=8 format=3 uid="uid://cxauh31wj4ndp"]
+
+[ext_resource type="Script" uid="uid://bnvhah55a1rbk" path="res://scripts/ui/Credits.gd" id="1"]
+[ext_resource type="AudioStream" uid="uid://gduppdw0kgyf" path="res://assets/sounds/ending.mp3" id="2"]
+[ext_resource type="FontFile" uid="uid://byj0nnjh637o8" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="2_pqmjv"]
+
+[sub_resource type="Gradient" id="FadeGradient"]
+offsets = PackedFloat32Array(0, 0.13, 0.84, 1)
+colors = PackedColorArray(0.008, 0.006, 0.005, 1, 0.008, 0.006, 0.005, 0, 0.008, 0.006, 0.005, 0, 0.008, 0.006, 0.005, 1)
+
+[sub_resource type="GradientTexture2D" id="FadeTexture"]
+gradient = SubResource("FadeGradient")
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="ButtonFocus"]
+bg_color = Color(0.13, 0.095, 0.055, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.86, 0.73, 0.49, 1)
+
+[sub_resource type="StyleBoxFlat" id="ButtonStyle"]
+content_margin_left = 24.0
+content_margin_right = 24.0
+bg_color = Color(0.055, 0.042, 0.032, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.33, 0.21, 1)
+
+[node name="Credits" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+contributors = "Julia
+Daniel"
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.008, 0.006, 0.005, 1)
+
+[node name="RollWindow" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchor_left = 0.06
+anchor_top = 0.04
+anchor_right = 0.94
+anchor_bottom = 0.85
+mouse_filter = 2
+
+[node name="Roll" type="VBoxContainer" parent="RollWindow"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Fade" type="TextureRect" parent="RollWindow"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("FadeTexture")
+
+[node name="Footer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.87
+anchor_right = 1.0
+anchor_bottom = 0.98
+offset_top = 11.24
+offset_bottom = 11.24
+mouse_filter = 2
+
+[node name="MenuButton" type="Button" parent="Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 48)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.73, 0.49, 1)
+theme_override_fonts/font = ExtResource("2_pqmjv")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/focus = SubResource("ButtonFocus")
+theme_override_styles/hover = SubResource("ButtonFocus")
+theme_override_styles/pressed = SubResource("ButtonFocus")
+theme_override_styles/normal = SubResource("ButtonStyle")
+text = "Hauptmenü"
+
+[node name="EndingSong" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("2")
+pitch_scale = 0.96
+bus = &"Music"

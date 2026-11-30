@@ -1,0 +1,55 @@
+{
+  "schema_version": 2,
+  "profile": "prop",
+  "asset_name": "Crucifix",
+  "scene": "res://scenes/props/story_items/Crucifix.tscn",
+  "units": "display_units",
+  "forward": "+Z",
+  "origin": "geometry_center",
+  "footprint_m": [
+    0.75,
+    0.065528
+  ],
+  "height_m": 0.991111,
+  "interaction_sides": [
+    "front",
+    "back",
+    "left",
+    "right"
+  ],
+  "style_references": [
+    "user-supplied GLB",
+    "Card3D display footprint",
+    "UpgradeWallCollection",
+    "Journal3D",
+    "RitualShrine"
+  ],
+  "collision": {
+    "required": false,
+    "strategy": "one disabled runtime primitive selection box"
+  },
+  "routes": [],
+  "budgets": {
+    "nodes": 40,
+    "mesh_instances": 16,
+    "surfaces": 12,
+    "triangles": 12000,
+    "unique_materials": 4,
+    "lights": 0,
+    "particles": 0,
+    "collision_shapes": 0,
+    "nonuniform_scales": 7
+  },
+  "review": {
+    "required_views": [
+      "front",
+      "back",
+      "left",
+      "right",
+      "context"
+    ]
+  },
+  "notes": [
+    "Original geometry stays referenced from the supplied GLB. Material overrides retain colors and textures, cap metallic at 0.62 and roughness at minimum 0.22 for dark indoor display."
+  ]
+}

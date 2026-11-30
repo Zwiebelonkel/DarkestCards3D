@@ -1,0 +1,36 @@
+{
+  "failures": [],
+  "manifest": "res://scenes/props/story_items/ToiletPaper.asset.json",
+  "metrics": {
+    "bounds": {
+      "position": [
+        -0.356646209955215,
+        -0.522316932678223,
+        -0.375
+      ],
+      "size": [
+        0.713292419910431,
+        1.04463291168213,
+        0.75
+      ]
+    },
+    "collision_shapes": 0,
+    "collision_triangles": 0,
+    "concave_collision_shapes": 0,
+    "lights": 0,
+    "mesh_instances": 1,
+    "multimesh_buffer_floats": 0,
+    "multimesh_elements": 0,
+    "multimesh_instances": 0,
+    "multimesh_invalid_buffers": 0,
+    "multimesh_missing_custom_aabb": 0,
+    "nodes": 3,
+    "nonuniform_scales": 0,
+    "particles": 0,
+    "surfaces": 2,
+    "triangles": 82,
+    "unique_materials": 2
+  },
+  "passed": true,
+  "target": "res://scenes/props/story_items/ToiletPaper.tscn"
+}

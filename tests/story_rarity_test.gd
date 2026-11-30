@@ -27,7 +27,11 @@ func _ready() -> void:
 				check(CardData.is_combat_card(card) and rank >= 0, "only real combat cards through Exotic")
 				check(card["rarity"] == base["rarity"], "rarity belongs to the actual card")
 				check(CardData.get_active_effects(card) == CardData.get_active_effects(CardData.merge_card_and_instance(base)), "native effects survive story scaling")
-				check(card["attack"] == 1 + roundi((level - 1) * 0.95) and card["defense"] == 3 + roundi((level - 1) * 1.9), "story stat growth is reduced by five percent")
+				var total := int(card["attack"]) + int(card["defense"])
+				check(int(card["attack"]) >= 0 and int(card["defense"]) > 0, "scaled combat stats remain valid")
+				for other: Dictionary in deck:
+					if RULES.STORY_RARITIES.find(other["rarity"]) < rank:
+						check(total > int(other["attack"]) + int(other["defense"]), "higher rarity always has a larger total at the same level")
 				for threshold in range(rank + 1):
 					counts[threshold] += 1
 			for threshold in range(counts.size()):
@@ -35,6 +39,22 @@ func _ready() -> void:
 			previous_counts = counts
 	var first := RULES.story_deck(1, 20)
 	check(first.all(func(card: Dictionary) -> bool: return card["rarity"] == "common"), "level one remains all common")
+	var profiles := {}
+	for card: Dictionary in RULES.story_deck(10, 20):
+		profiles[Vector2i(card["attack"], card["defense"])] = true
+		check(int(card["attack"]) + int(card["defense"]) <= 17, "level ten stays below the former thirty-point totals")
+	check(profiles.size() >= 5, "level ten contains distinct attack/defense profiles")
+	var previous_total := 0
+	for level in range(1, 101):
+		var total := 0
+		for card: Dictionary in RULES.story_deck(level, 20):
+			total += int(card["attack"]) + int(card["defense"])
+		check(total >= previous_total, "campaign strength never drops at level %d" % level)
+		previous_total = total
+	var bottle := RULES.story_card_stats(CardDatabase.get_card("bottle"), 50)
+	var cart := RULES.story_card_stats(CardDatabase.get_card("shopping_cart"), 50)
+	check(bottle["attack"] > bottle["defense"] and cart["defense"] > cart["attack"], "native attacker and tank identities survive high-level scaling")
+	check(RULES.story_card_stats(CardDatabase.get_card("eg"), 50)["attack"] == 0, "passive eggs keep zero attack")
 	var final_counts := {}
 	for card: Dictionary in RULES.story_deck(100, 20):
 		var rarity: String = card["rarity"]

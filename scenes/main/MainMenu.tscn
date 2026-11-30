@@ -12,6 +12,8 @@
 [ext_resource type="AudioStream" uid="uid://ca2m8sijon4ep" path="res://assets/sounds/theme3.mp3" id="9_cius5"]
 [ext_resource type="Script" uid="uid://c8m2n7eio1hk3" path="res://scripts/ui/SaveSlotPicker.gd" id="11_slots"]
 [ext_resource type="Material" path="res://assets/characters/satan/menu_glow.tres" id="12_satan_glow"]
+[ext_resource type="Theme" uid="uid://32dbinku62qf" path="res://assets/ui/MainMenuTheme.tres" id="13_theme"]
+[ext_resource type="Script" uid="uid://de4vn1o187ucr" path="res://scripts/ui/MainMenuPanel.gd" id="14_panel"]
 
 [sub_resource type="Environment" id="Environment_cius5"]
 background_energy_multiplier = 0.0
@@ -52,21 +54,6 @@ shader_parameter/grain_strength = 0.2
 shader_parameter/tint_color = Vector3(0.95, 1.03, 0.9)
 shader_parameter/tint_strength = 0.15
 shader_parameter/viewport_size_override = Vector2(0, 0)
-
-[sub_resource type="StyleBoxFlat" id="PanelStyle"]
-bg_color = Color(0.035, 0.025, 0.04, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.6, 0.08, 0.12, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-
-[sub_resource type="Theme" id="Theme_v3gjy"]
-default_font = ExtResource("2_v3gjy")
 
 [node name="MainMenu" type="Node3D"]
 script = ExtResource("1_menu")
@@ -126,18 +113,19 @@ grow_vertical = 0
 
 [node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("PanelStyle")
+theme = ExtResource("13_theme")
+script = ExtResource("14_panel")
 
 [node name="MarginContainer" type="MarginContainer" parent="CenterContainer/PanelContainer"]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 visible = false
@@ -163,9 +151,8 @@ layout_mode = 2
 [node name="SaveSlotHeading" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.75, 0.66, 1)
-theme_override_fonts/font = ExtResource("2_v3gjy")
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.92, 0.78, 0.5, 1)
+theme_override_font_sizes/font_size = 22
 text = "save_slot_heading"
 
 [node name="SaveSlotPicker" type="GridContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
@@ -177,23 +164,27 @@ script = ExtResource("11_slots")
 
 [node name="SaveSlotStatus" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+visible = false
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_v3gjy")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
+[node name="ActionRail" type="HSeparator" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Actions" type="HFlowContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 10
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
 alignment = 1
 
 [node name="PackOpeningButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(112, 46)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_v3gjy")
+mouse_default_cursor_shape = 2
+theme_type_variation = &"MenuPlayButton"
 text = "Play"
 
 [node name="CollectionButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Actions"]
@@ -222,23 +213,23 @@ text = "Piskel Asset Tool"
 
 [node name="SettingsButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_v3gjy")
+mouse_default_cursor_shape = 2
 text = "Settings"
 
 [node name="ResetButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_v3gjy")
+mouse_default_cursor_shape = 2
 text = "Spielstand zurücksetzen"
 
 [node name="QuitButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_v3gjy")
+mouse_default_cursor_shape = 2
 text = "Beenden"
 
 [node name="ResetConfirmation" type="ConfirmationDialog" parent="."]
@@ -246,7 +237,7 @@ unique_name_in_owner = true
 title = "Spielstand zurücksetzen"
 initial_position = 2
 size = Vector2i(513, 150)
-theme = SubResource("Theme_v3gjy")
+theme = ExtResource("13_theme")
 ok_button_text = "Zurücksetzen"
 dialog_text = "save_slot_reset_confirm"
 cancel_button_text = "Abbrechen"
@@ -269,9 +260,6 @@ offset_bottom = 0.0
 
 [node name="satan" parent="ScenePivot/GameTable/dealer/SatanMotionRoot" index="0"]
 material_override = ExtResource("12_satan_glow")
-
-[node name="blood" parent="ScenePivot/GameTable" index="15"]
-visible = false
 
 [node name="hospitalRoom" parent="." instance=ExtResource("5_blefk")]
 transform = Transform3D(0.695, 0, 0, 0, 0.695, 0, 0, 0, 0.925, 0.179363, -2.21619, 0.438384)

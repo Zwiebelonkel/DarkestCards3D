@@ -1,0 +1,32 @@
+{
+	"audio": "Dummy",
+	"captures": [
+		"res://test-user/finisher/choice.png",
+		"res://test-user/finisher/shotgun-raised.png",
+		"res://test-user/finisher/falling.png",
+		"res://test-user/finisher/camera-circling.png",
+		"res://test-user/finisher/fists-idle.png",
+		"res://test-user/finisher/blood-growing-idle.png",
+		"res://test-user/finisher/flat-side.png",
+		"res://test-user/finisher/panic-1.png",
+		"res://test-user/finisher/left-punch.png",
+		"res://test-user/finisher/right-punch.png",
+		"res://test-user/finisher/blood-burst-visible.png",
+		"res://test-user/finisher/panic-2.png",
+		"res://test-user/finisher/panic-3.png",
+		"res://test-user/finisher/plea-first-line.png",
+		"res://test-user/finisher/mercy-choice.png",
+		"res://test-user/finisher/kill.png",
+		"res://test-user/finisher/role-reversal.png",
+		"res://test-user/finisher/empty-seat-pause.png",
+		"res://test-user/finisher/new-player-rising.png",
+		"res://test-user/finisher/intro-line-0.png",
+		"res://test-user/finisher/intro-line-4.png",
+		"res://test-user/finisher/ending.png",
+		"res://test-user/finisher/mercy-fading.png",
+		"res://test-user/finisher/mercy-ending.png",
+		"res://test-user/finisher/intro-without-steam.png"
+	],
+	"checks": 234,
+	"failures": 0
+}

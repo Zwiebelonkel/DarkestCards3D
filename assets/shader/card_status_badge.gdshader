@@ -4,6 +4,7 @@ render_mode unshaded, blend_mix, cull_disabled, depth_test_disabled, depth_draw_
 uniform sampler2D icon_texture : source_color, filter_nearest;
 uniform vec4 accent_color : source_color = vec4(0.3, 1.0, 0.35, 1.0);
 uniform float opacity : hint_range(0.0, 1.0) = 1.0;
+uniform bool counter_present = false;
 
 void fragment() {
 	float radius = length(UV - vec2(0.5));
@@ -14,8 +15,11 @@ void fragment() {
 	if (all(greaterThanEqual(icon_uv, vec2(0.0))) && all(lessThanEqual(icon_uv, vec2(1.0)))) {
 		icon = texture(icon_texture, icon_uv).a;
 	}
-	vec3 color = mix(vec3(0.015, 0.022, 0.025), accent_color.rgb, max(border, icon));
+	// A numbered seal keeps a dark center: the artwork must not compete with
+	// its white VCR digits. Preserve the bright rim and a faint icon silhouette.
+	float icon_strength = counter_present ? icon * 0.14 : icon;
+	vec3 color = mix(vec3(0.015, 0.022, 0.025), accent_color.rgb, max(border, icon_strength));
 	ALBEDO = color;
-	EMISSION = accent_color.rgb * (border * 0.2 + icon * 0.45);
+	EMISSION = accent_color.rgb * (border * 0.2 + icon_strength * 0.45);
 	ALPHA = coverage * opacity;
 }

@@ -1,27 +1,74 @@
 {
   "schema_version": 2,
   "profile": "prop",
-  "asset_name": "Ritual shotgun: clicker rack and held weapon",
+  "asset_name": "Ritual shotgun: optional story victory finisher",
   "scene": "res://scenes/props/StoryShotgun.tscn",
-  "units": "meters before camera/visor scaling",
-  "forward": "+Z in the imported model; rotated toward camera -Z when held",
+  "units": "meters before first-person camera scaling",
+  "forward": "+Z in the imported model; rotated toward camera -Z during the finisher",
   "origin": "authored model center",
-  "footprint_m": [0.089, 1.283],
-  "height_m": 0.236,
-  "interaction_sides": ["camera-facing side in the clicker rack"],
-  "style_references": [
-    {"path": "res://assets/environments/props/shotgun/shotgun.tscn", "reason": "Reuse the supplied textured low-poly double barrel without changing the world pickup."},
-    {"path": "res://scenes/ui/LevelProgress.tscn", "reason": "Match the visor's dark face, brass edge and physical hinge."},
-    {"path": "res://assets/characters/satan/satanPanic.png", "reason": "Use the supplied two-frame panic pose and existing colored eye emission."},
-    {"path": "res://assets/characters/satan/satanKill.png", "reason": "Play all nine authored Kill frames once."}
+  "footprint_m": [
+    0.089,
+    1.283
   ],
-  "collision": {"required": false, "strategy": "Mesh-space picking in the visor; existing Satan pick area for shots."},
+  "height_m": 0.236,
+  "interaction_sides": [
+    "weapon choice after a won offline Story match"
+  ],
+  "style_references": [
+    {
+      "path": "res://assets/environments/props/shotgun/shotgun.tscn",
+      "reason": "Reuse the supplied textured low-poly double barrel without changing the world pickup."
+    },
+    {
+      "path": "res://scenes/table/GameTable.tscn",
+      "reason": "Use the authored FinisherCanvas, PlayerFistsMount and three-frame fists sheet."
+    },
+    {
+      "path": "res://assets/characters/satan/satanPanic.png",
+      "reason": "Use the supplied two-frame panic pose and existing colored eye emission."
+    },
+    {
+      "path": "res://assets/characters/satan/satanKill.png",
+      "reason": "Play all nine authored Kill frames once."
+    }
+  ],
+  "collision": {
+    "required": false,
+    "strategy": "cinematic camera viewmodel; no inventory picking or blocking collision"
+  },
   "routes": [],
-  "budgets": {"nodes": 9, "mesh_instances": 2, "multimesh_instances": 0, "collision_shapes": 0, "surfaces": 2, "triangles": 300, "unique_materials": 2, "lights": 1, "particles": 0, "nonuniform_scales": 0},
-  "review": {"required_views": ["rack", "held", "panic-dialogue", "panic-ready", "kill-playing", "kill-finished"]},
+  "budgets": {
+    "nodes": 9,
+    "mesh_instances": 2,
+    "multimesh_instances": 0,
+    "collision_shapes": 0,
+    "surfaces": 2,
+    "triangles": 300,
+    "unique_materials": 2,
+    "lights": 1,
+    "particles": 0,
+    "nonuniform_scales": 0
+  },
+  "review": {
+    "required_views": [
+      "weapon-choice",
+      "shotgun-raised",
+      "falling",
+      "camera-circling",
+      "fists-idle",
+      "left-punch",
+      "right-punch",
+      "flat-side",
+      "kill",
+      "ending"
+    ]
+  },
   "notes": [
-    "Existing prop geometry is reused. No new building envelopes, terrain interfaces or navigation routes.",
-    "The muzzle effect is hidden except for 0.06 seconds per shot; the light casts no shadow.",
-    "Verify the rack stays below the original coin button and remains reachable within the visor release zone."
+    "Original supplied geometry, textures and shot sound remain shared with the ritual pickup.",
+    "Shotgun ownership is a persistent unlock, never an inventory equipment item.",
+    "Only offline Story wins offer the optional finisher. Pistol preserves the original cinematic.",
+    "Satan uses both sprite and material billboard modes disabled, a horizontal face-up pose and 0.008 clearance above the sampled room floor.",
+    "The authored fist sheet uses idle frame 0 and alternating punch frames 1/2; 20 distinct Space presses trigger the nine-frame Kill animation.",
+    "Existing architecture and navigation are unchanged."
   ]
 }

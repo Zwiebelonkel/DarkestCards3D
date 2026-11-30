@@ -60,7 +60,7 @@ func _run() -> void:
 		seed(610331)
 		var chapters := CONTENT.build_chapters()
 		check(randi() == next_random, "catalog localization does not consume gameplay RNG: " + locale)
-		check(chapters.map(func(chapter: Dictionary): return chapter["id"]) == ["cards", "special_cards", "event_cards", "effects", "mechanics", "profile", "collection"], "seven translated chapters retain their stable order: " + locale)
+		check(chapters.map(func(chapter: Dictionary): return chapter["id"]) == ["cards", "special_cards", "event_cards", "effects", "mechanics", "profile", "collection", "notebook", "leaderboards"], "translated chapters retain their stable order: " + locale)
 		for index in range(chapters.size()):
 			var tab: Dictionary = layout._buttons["chapter:%d" % index]
 			check(tab["node"] == original_tab_nodes[index] and (tab["node"] as Node3D).get_parent() == layout._tab_contents, "translation reuses the persistent sidebar tab: %s:%s" % [locale, chapters[index]["id"]])

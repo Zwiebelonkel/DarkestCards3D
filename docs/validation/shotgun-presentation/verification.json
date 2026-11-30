@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-20",
+  "render_review": "Reviewed all 12 final captures at native resolution: 16:9 raise, idle, extreme pointer, shot and full overhead/backward flight, plus 4:3 aim.",
+  "tests": [
+    {
+      "name": "presentation-render",
+      "success": true,
+      "exit_code": 0,
+      "marker": "SHOTGUN_PRESENTATION_TESTS: PASS (35 checks)",
+      "engine_errors": [],
+      "elapsed_ms": 18820,
+      "warnings": ""
+    },
+    {
+      "name": "full-finisher-headless",
+      "success": true,
+      "exit_code": 0,
+      "marker": "SHOTGUN_FINISHER_TESTS: PASS (234 checks)",
+      "engine_errors": [],
+      "elapsed_ms": 40012,
+      "warnings": "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).\r\n   at: cleanup (core/object/object.cpp:2378)\r\n"
+    },
+    {
+      "name": "normal-exits-headless",
+      "success": true,
+      "exit_code": 0,
+      "marker": "OFFLINE_EXIT_SKIP_TESTS: PASS (290 checks, 0 failures)",
+      "engine_errors": [],
+      "elapsed_ms": 27051,
+      "warnings": "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).\r\n   at: cleanup (core/object/object.cpp:2378)\r\n"
+    }
+  ],
+  "limitations": [
+    "Sound pitch and gain were adjusted, but audio was not auditioned: jobs use Dummy audio.",
+    "Live Steam and exported builds were not tested."
+  ]
+}

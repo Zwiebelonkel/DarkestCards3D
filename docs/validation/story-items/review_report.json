@@ -1,0 +1,62 @@
+{
+	"audio_driver": "Dummy",
+	"audit": {
+		"crucifix": {
+			"bounds": "[P: (-0.375, -0.495555, -0.032764), S: (0.75, 0.991111, 0.065527)]",
+			"materials": 3,
+			"surfaces": 9,
+			"triangles": 2024
+		},
+		"holy_water": {
+			"bounds": "[P: (-0.330088, -0.314725, -0.375), S: (0.660176, 0.629451, 0.75)]",
+			"materials": 2,
+			"surfaces": 2,
+			"triangles": 94
+		},
+		"jester_eye": {
+			"bounds": "[P: (-0.360044, -0.369303, -0.375), S: (0.720087, 0.738606, 0.75)]",
+			"materials": 2,
+			"surfaces": 2,
+			"triangles": 224
+		},
+		"silver_bullet": {
+			"bounds": "[P: (-0.187798, -0.54, -0.184945), S: (0.375596, 1.08, 0.36989)]",
+			"materials": 3,
+			"surfaces": 3,
+			"triangles": 320
+		},
+		"toilet_paper": {
+			"bounds": "[P: (-0.356646, -0.522316, -0.375), S: (0.713292, 1.04463, 0.75)]",
+			"materials": 2,
+			"surfaces": 2,
+			"triangles": 82
+		}
+	},
+	"captured_at": "2026-11-19T20:47:07",
+	"captures": [
+		"res://test-user/story-items/models-000.png",
+		"res://test-user/story-items/models-090.png",
+		"res://test-user/story-items/models-180.png",
+		"res://test-user/story-items/models-270.png",
+		"res://test-user/story-items/reward-silver_bullet.png",
+		"res://test-user/story-items/reward-holy_water.png",
+		"res://test-user/story-items/reward-crucifix.png",
+		"res://test-user/story-items/reward-jester_eye.png",
+		"res://test-user/story-items/reward-toilet_paper.png",
+		"res://test-user/story-items/selection-tray.png",
+		"res://test-user/story-items/upgrade-wall.png",
+		"res://test-user/story-items/upgrade-detail.png",
+		"res://test-user/story-items/journal-silver_bullet.png",
+		"res://test-user/story-items/journal-holy_water.png",
+		"res://test-user/story-items/journal-crucifix.png",
+		"res://test-user/story-items/journal-jester_eye.png",
+		"res://test-user/story-items/journal-toilet_paper.png",
+		"res://test-user/story-items/journal-gallery-silver_bullet.png",
+		"res://test-user/story-items/journal-gallery-holy_water.png",
+		"res://test-user/story-items/journal-gallery-crucifix.png",
+		"res://test-user/story-items/journal-gallery-jester_eye.png",
+		"res://test-user/story-items/journal-gallery-toilet_paper.png"
+	],
+	"checks": 88,
+	"failures": 0
+}

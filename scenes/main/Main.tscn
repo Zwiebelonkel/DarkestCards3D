@@ -1,10 +1,7 @@
-[gd_scene load_steps=55 format=3 uid="uid://hsfn8ypja21m"]
+[gd_scene load_steps=52 format=3 uid="uid://hsfn8ypja21m"]
 
 [ext_resource type="Script" uid="uid://bn3rv4pewgvkj" path="res://scripts/main/Main.gd" id="1_main"]
-[ext_resource type="Shader" uid="uid://blvhqjy1g4613" path="res://assets/shader/buckshot.gdshader" id="2_dc040"]
 [ext_resource type="PackedScene" uid="uid://dcp3rwdcgfp5j" path="res://scenes/table/GameTable.tscn" id="2_table"]
-[ext_resource type="Shader" uid="uid://d0eixl5l5m8c5" path="res://assets/shader/Lens.gdshader" id="3_jsdfw"]
-[ext_resource type="Texture2D" uid="uid://b6rftkfr0rn73" path="res://assets/scratches2.png" id="3_tck0d"]
 [ext_resource type="PackedScene" uid="uid://cvxblkstddw2n" path="res://scenes/ui/CollectionScreen.tscn" id="4_collection"]
 [ext_resource type="PackedScene" uid="uid://b3bkwwo77our5" path="res://scenes/PackShopMachine.tscn" id="4_qkm1d"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/ConnectedHospitalRoomShell.tscn" id="6_1rhdn"]
@@ -51,36 +48,8 @@
 [ext_resource type="Script" uid="uid://b51dcfenfx2hb" path="res://scripts/SpriteAnim.gd" id="36_vs4dm"]
 [ext_resource type="PackedScene" path="res://scenes/props/WeedPickup.tscn" id="37_weed"]
 [ext_resource type="Material" uid="uid://6dt01yfv33t1" path="res://assets/hints/hint1_emission.tres" id="38_hint_emission"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_u8lgh"]
-shader = ExtResource("3_jsdfw")
-shader_parameter/scratches_texture = ExtResource("3_tck0d")
-shader_parameter/dirt_strength = 0.0
-shader_parameter/scratch_strength = 0.179
-shader_parameter/vignette_strength = 0.829
-shader_parameter/distortion_strength = 0.0
-shader_parameter/blur_strength = 0.265
-shader_parameter/scratch_scroll_speed = 4.75e-08
-shader_parameter/flicker_strength = 0.01
-shader_parameter/dirt_color = Color(0.32, 0.27, 0.2, 1)
-shader_parameter/scratch_color = Color(0.85, 0.82, 0.72, 1)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_1rhdn"]
-shader = ExtResource("2_dc040")
-shader_parameter/exposure = 1.074
-shader_parameter/contrast = 1.107
-shader_parameter/saturation = 1.12
-shader_parameter/enable_pixelate = true
-shader_parameter/pixel_factor = 1.579
-shader_parameter/enable_posterize = true
-shader_parameter/color_levels = 16.0
-shader_parameter/dither_strength = 0.35
-shader_parameter/chrom_aberration = 0.0
-shader_parameter/vignette_strength = 2.0
-shader_parameter/grain_strength = 0.2
-shader_parameter/tint_color = Vector3(0.95, 1.03, 0.9)
-shader_parameter/tint_strength = 0.15
-shader_parameter/viewport_size_override = Vector2(0, 0)
+[ext_resource type="PackedScene" path="res://scenes/fx/RetroColorLayer.tscn" id="ColorLayer"]
+[ext_resource type="PackedScene" path="res://scenes/fx/DirtyLensLayer.tscn" id="LensLayer"]
 
 [sub_resource type="Environment" id="Environment_dc040"]
 background_energy_multiplier = 0.0
@@ -124,35 +93,9 @@ fov = 58.0
 
 [node name="BloodOverlay" parent="CameraPivot/CameraTilt/Camera3D" instance=ExtResource("34_blood")]
 
-[node name="CanvasLayer" type="CanvasLayer" parent="CameraPivot/CameraTilt/Camera3D" groups=["screen_overlay_effects"]]
+[node name="CanvasLayer" parent="CameraPivot/CameraTilt/Camera3D" instance=ExtResource("LensLayer")]
 
-[node name="BloodScreenCopy" type="BackBufferCopy" parent="CameraPivot/CameraTilt/Camera3D/CanvasLayer"]
-copy_mode = 2
-
-[node name="DirtyLensRect" type="ColorRect" parent="CameraPivot/CameraTilt/Camera3D/CanvasLayer"]
-material = SubResource("ShaderMaterial_u8lgh")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-metadata/_edit_use_anchors_ = true
-
-[node name="CanvasLayer2" type="CanvasLayer" parent="CameraPivot/CameraTilt/Camera3D" groups=["screen_overlay_effects"]]
-layer = 128
-
-[node name="LensScreenCopy" type="BackBufferCopy" parent="CameraPivot/CameraTilt/Camera3D/CanvasLayer2"]
-copy_mode = 2
-
-[node name="ColorRect" type="ColorRect" parent="CameraPivot/CameraTilt/Camera3D/CanvasLayer2"]
-material = SubResource("ShaderMaterial_1rhdn")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
+[node name="CanvasLayer2" parent="CameraPivot/CameraTilt/Camera3D" instance=ExtResource("ColorLayer")]
 
 [node name="ScreenCameraFocus" type="Node" parent="." node_paths=PackedStringArray("camera")]
 script = ExtResource("19_focus")

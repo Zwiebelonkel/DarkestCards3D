@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3 uid="uid://byptauqy0lmst"]
+[gd_scene load_steps=28 format=3 uid="uid://byptauqy0lmst"]
 
 [ext_resource type="Script" uid="uid://bbyrfgwjhj3ik" path="res://scripts/ui/LevelProgress.gd" id="1_progress"]
 [ext_resource type="FontFile" uid="uid://byj0nnjh637o8" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="2_h77tj"]
@@ -70,6 +70,10 @@ albedo_color = Color(0.48, 0.32, 0.12, 1)
 [sub_resource type="BoxMesh" id="Mesh_coin_button"]
 material = SubResource("Material_coin_button")
 size = Vector3(1.12, 0.27, 0.055)
+
+[sub_resource type="BoxMesh" id="Mesh_pause_button"]
+material = SubResource("Material_coin_button")
+size = Vector3(0.32, 0.24, 0.055)
 
 [sub_resource type="BoxMesh" id="Mesh_arm"]
 material = SubResource("Material_frame")
@@ -183,6 +187,22 @@ font = ExtResource("2_h77tj")
 font_size = 40
 outline_size = 4
 horizontal_alignment = 2
+
+[node name="PauseButton" type="MeshInstance3D" parent="Hinge"]
+position = Vector3(0, -0.25, 0.14)
+cast_shadow = 0
+mesh = SubResource("Mesh_pause_button")
+
+[node name="PauseIcon" type="Label3D" parent="Hinge/PauseButton"]
+position = Vector3(0, 0, 0.032)
+pixel_size = 0.0033
+no_depth_test = true
+render_priority = 101
+font = ExtResource("2_h77tj")
+font_size = 44
+outline_size = 4
+text = "II"
+modulate = Color(1, 0.92, 0.73, 1)
 
 [node name="BonusLabel" type="Label3D" parent="Hinge"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.61, 0.12)

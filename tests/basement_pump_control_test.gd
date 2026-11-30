@@ -194,7 +194,7 @@ func _run() -> void:
 	check(CollectionManager.get_amount("toilet_paper") == 0, "a wrong first lever cannot solve the puzzle")
 	await _click_at(_lever_point(0))
 	await _settle(0.7)
-	check(CollectionManager.get_amount("toilet_paper") == 1 and panel.get_node_or_null("PumpPuzzleRewardReveal") != null,
+	check(CollectionManager.get_amount("toilet_paper") == 1 and main.main_camera.get_node_or_null("PumpPuzzleRewardReveal") != null,
 		"a real lever click on the unlocked solution grants and reveals Klopapier")
 	await _capture("solved-key-reveal")
 	var key := CardDatabase.get_card("toilet_paper")

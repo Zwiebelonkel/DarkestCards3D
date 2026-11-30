@@ -1,0 +1,12 @@
+{
+  "result": "PASS",
+  "reported_error_reproduced": "CryptGate._can_return reads paused after its room leaves the SceneTree; TurnArrows also receives a late pointer query.",
+  "fix": "GameTable marks teardown before publishing completion. Main skips restoring detached rooms while retaining synchronous normal completion.",
+  "ending": "ENDE holds for 2 seconds and fades over 0.8 seconds into credits automatically; defeated text and normal credits button are hidden.",
+  "checks": {"root_scene_transition_render": 15, "offline_exit_headless": 290, "full_finisher_headless": 155},
+  "engine_errors_after_fix": [],
+  "audio": "Dummy",
+  "profiles": "Isolated fixture saves only",
+  "known_fixture_warning": "Existing ObjectDB teardown warning remains.",
+  "live_steam_and_exports": "Not tested"
+}

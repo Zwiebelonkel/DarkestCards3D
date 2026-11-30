@@ -131,7 +131,7 @@ func _test_story_rules() -> void:
 		for card in deck:
 			check(CardData.is_combat_card(card) and CardDatabase.has_card(str(card["id"])), "story uses real combat templates")
 			value += int(card["attack"]) + int(card["defense"])
-		check(value > previous, "story deck strength strictly increases at %d" % level)
+		check(value >= previous, "story deck strength never decreases at %d" % level)
 		previous = value
 	check(CardDatabase.get_all_cards() == catalog, "story scaling never changes the catalog")
 	check(RULES.story_deck(0, 20).is_empty() and RULES.story_deck(101, 20).is_empty(), "out-of-range levels cannot build decks")
@@ -232,7 +232,7 @@ func _test_story_menu_and_match() -> void:
 	await click_board(table._offline_menu._next)
 	check(table._local_mode == "story" and table._table_state == GameTable.TableState.PLAYING, "level starts the existing local combat")
 	check(table._enemy_deck.size() == table.deck_size - 5, "story retains the normal reserve")
-	check(table._enemy_slots[0].attack_value == 1 and table._enemy_slots[0].max_hp == 3, "level one starts with low stats")
+	check(table._enemy_slots[0].attack_value + table._enemy_slots[0].max_hp <= 6, "level one starts with low, varied stats")
 	table._clear_match()
 	table._player_deck.append(CardDatabase.get_card("corpse"))
 	check(table._check_game_over(), "normal game-over determines story victory")
@@ -249,7 +249,9 @@ func _test_story_menu_and_match() -> void:
 	table._clear_match()
 	table._enemy_deck.append(CardDatabase.get_card("corpse"))
 	table._check_game_over()
-	check(GameCurrency.story_completed_level == 1 and GameCurrency.coins == coins and GameCurrency.xp == xp, "story loss grants no unlock or win rewards")
+	check(GameCurrency.story_completed_level == 1 and GameCurrency.coins == coins + 2.0 and GameCurrency.xp == xp, "story loss grants one third of the six-coin win reward without unlocking progress")
+	table._grant_match_rewards()
+	check(GameCurrency.coins == coins + 2.0, "repeated story loss result cannot pay twice")
 	table._show_main_menu()
 
 

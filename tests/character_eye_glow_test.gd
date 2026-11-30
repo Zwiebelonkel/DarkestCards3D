@@ -50,9 +50,10 @@ func _run() -> void:
 		actor.texture = load("res://assets/characters/" + entry[2] + "/" + entry[3] + ".png")
 		scene.free()
 	var satan := actors[0]
-	for sheet: String in ["satanLaught", "satanDeath"]:
+	for sheet: String in ["satanLaught", "satanDeath", "satanPanic", "satanPanic2", "satanPanic3", "satanKill"]:
 		satan.play_sheet(load("res://assets/characters/satan/" + sheet + ".png"), 2, 0.0)
 		check(satan.material_override.emission_texture == ANIMATION.EYE_EMISSION_MAPS[sheet], "Cinematic sheet: " + sheet)
+		check(satan.material_override.emission_texture.get_size() == satan.texture.get_size(), "Cinematic emission matches current sheet dimensions: " + sheet)
 	satan.texture = load("res://assets/characters/cat/cat.png")
 	check(not satan.material_override.emission_enabled, "Unknown sheet never emits its whole silhouette")
 	satan.texture = load("res://assets/characters/satan/satan.png")

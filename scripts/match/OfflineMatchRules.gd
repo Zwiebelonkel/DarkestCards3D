@@ -2,10 +2,13 @@ extends RefCounted
 class_name OfflineMatchRules
 
 const LEVEL_COUNT := 100
-const STORY_STAT_GROWTH := 0.95
+const STORY_STAT_GROWTH := 0.35
 const TRAINING_DECK_SIZE := 5
 const MAX_TRAINING_STAT := 1000000
 const STORY_RARITIES := ["common", "uncommon", "rare", "epic", "legendary", "mythic", "exotic"]
+# Nonoverlapping total-stat bands. Native stats determine the split and the
+# small variation inside a band; campaign growth adds one point every ~3 levels.
+const STORY_RARITY_VALUES := [4, 8, 12, 17, 23, 30, 38]
 # Percentages at campaign milestones; interpolate between them each level.
 const STORY_RARITY_MILESTONES := {
 	1: [100, 0, 0, 0, 0, 0, 0],
@@ -19,7 +22,18 @@ const STORY_RARITY_MILESTONES := {
 
 static func story_card_value(level: int) -> int:
 	var steps := clampi(level, 1, LEVEL_COUNT) - 1
-	return 4 + roundi(steps * STORY_STAT_GROWTH) + roundi(steps * 2.0 * STORY_STAT_GROWTH)
+	return STORY_RARITY_VALUES[0] + floori(steps * STORY_STAT_GROWTH)
+
+
+static func story_card_stats(card: Dictionary, level: int) -> Dictionary:
+	var rank := maxi(STORY_RARITIES.find(str(card.get("rarity", "common")).to_lower()), 0)
+	var native_attack := maxi(int(card.get("attack", 0)), 0)
+	var native_defense := maxi(int(card.get("defense", 1)), 1)
+	var native_total := native_attack + native_defense
+	var variation := clampi(roundi(native_total * 0.15), 0, 2)
+	var total := story_card_value(level) - STORY_RARITY_VALUES[0] + int(STORY_RARITY_VALUES[rank]) + variation
+	var attack := clampi(roundi(total * float(native_attack) / native_total), 0, total - 1)
+	return {"attack": attack, "defense": total - attack}
 
 
 static func story_rewards(level: int) -> Dictionary:
@@ -81,8 +95,9 @@ static func story_deck(level: int, count: int) -> Array[Dictionary]:
 			var offset := int(used.get(rarity, 0))
 			var card: Dictionary = pools[rarity][offset % pools[rarity].size()].duplicate(true)
 			used[rarity] = offset + 1
-			card["attack"] = 1 + roundi((level - 1) * STORY_STAT_GROWTH)
-			card["defense"] = story_card_value(level) - int(card["attack"])
+			var stats := story_card_stats(card, level)
+			card["attack"] = stats["attack"]
+			card["defense"] = stats["defense"]
 			result.append(CardData.merge_card_and_instance(card))
 			break
 	return result

@@ -59,6 +59,8 @@ static func build_chapters() -> Array[Dictionary]:
 		{"id": "mechanics", "title": _t("MECHANIKEN"), "entries": _mechanic_entries()},
 		build_profile_chapter(),
 		{"id": "collection", "title": _t("COLLECTION"), "entries": collection_entries},
+		{"id": "notebook", "title": _t("NOTEBOOK"), "entries": []},
+		{"id": "leaderboards", "title": _t("LB_TITLE"), "entries": []},
 	]
 
 
@@ -127,6 +129,8 @@ static func _card_entry(card: Dictionary, match_event: bool = false) -> Dictiona
 	var subtitle := rarity_name(str(card.get("rarity", "common")))
 	if CardData.is_combat_card(card):
 		subtitle += _t(" · %d ATK / %d HP · Grundwerte") % [int(card.get("attack", 0)), int(card.get("defense", 0))]
+	elif preload("res://scripts/props/StoryItem3D.gd").supports(card):
+		subtitle = _t("upgrade_group_story").capitalize()
 	elif category == "event":
 		subtitle += _t(" · Ereigniskarte · nur im Kampf")
 	else:

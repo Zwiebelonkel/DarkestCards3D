@@ -9,7 +9,8 @@ const SLOT_COUNT := 3
 const SAVE_ROOT := "user://saves"
 const LEGACY_ROOT := "user://"
 const REGISTRY_PATH := "user://save_slots.cfg"
-const PROFILE_FILES: Array[String] = ["collection.json", "battle_deck.cfg", "card_upgrades.cfg", "currency.cfg"]
+const NOTEBOOK_FILE := "notebook.png"
+const PROFILE_FILES: Array[String] = ["collection.json", "battle_deck.cfg", "card_upgrades.cfg", "currency.cfg", NOTEBOOK_FILE]
 const MANAGER_NAMES: Array[String] = ["CollectionManager", "CardUpgradeManager", "DeckManager", "GameCurrency"]
 
 var active_slot: int = 1
@@ -143,7 +144,7 @@ func _validate_slot(slot: int) -> Error:
 			var content: Variant = JSON.parse_string(file.get_as_text())
 			if not content is Dictionary:
 				return ERR_FILE_CORRUPT
-		else:
+		elif file_name.ends_with(".cfg"):
 			var config := ConfigFile.new()
 			var error := config.load(path)
 			if error != OK:

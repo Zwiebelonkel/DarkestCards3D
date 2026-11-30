@@ -1,0 +1,117 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/OpeningFall.gd" id="1_fall"]
+[ext_resource type="Shader" path="res://assets/shader/opening_shaft.gdshader" id="2_rock"]
+[ext_resource type="Shader" path="res://assets/shader/opening_fall.gdshader" id="3_canvas"]
+[ext_resource type="MultiMesh" path="res://scenes/main/OpeningShaftEyes.res" id="4_eyes"]
+[ext_resource type="AudioStream" path="res://assets/sounds/SFX/crateThrow.mp3" id="5_impact"]
+
+[sub_resource type="Environment" id="Abyss"]
+background_mode = 1
+background_color = Color(0.007, 0.002, 0.012, 1)
+ambient_light_source = 1
+
+[sub_resource type="ShaderMaterial" id="WallMaterial"]
+shader = ExtResource("2_rock")
+
+[sub_resource type="CylinderMesh" id="Wall"]
+material = SubResource("WallMaterial")
+top_radius = 5.1
+bottom_radius = 5.1
+height = 224.0
+radial_segments = 48
+rings = 382
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ShaderMaterial" id="FallMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("3_canvas")
+
+[node name="OpeningShaft" type="Node3D"]
+script = ExtResource("1_fall")
+shaft_environment = SubResource("Abyss")
+
+[node name="Wall" type="MeshInstance3D" parent="."]
+position = Vector3(0, 112, 0)
+layers = 262144
+cast_shadow = 0
+mesh = SubResource("Wall")
+
+[node name="Eyes1" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+layers = 262144
+cast_shadow = 0
+multimesh = ExtResource("4_eyes")
+
+[node name="Eyes2" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 28, 0)
+rotation = Vector3(0, 0.91, 0)
+layers = 262144
+cast_shadow = 0
+multimesh = ExtResource("4_eyes")
+
+[node name="Eyes3" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 56, 0)
+rotation = Vector3(0, 2.86, 0)
+layers = 262144
+cast_shadow = 0
+multimesh = ExtResource("4_eyes")
+
+[node name="Eyes4" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 84, 0)
+rotation = Vector3(0, 1.64, 0)
+layers = 262144
+cast_shadow = 0
+multimesh = ExtResource("4_eyes")
+
+[node name="Eyes5" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 112, 0)
+rotation = Vector3(0, 4.55, 0)
+layers = 262144
+cast_shadow = 0
+multimesh = ExtResource("4_eyes")
+
+[node name="Eyes6" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 140, 0)
+rotation = Vector3(0, 3.44, 0)
+layers = 262144
+cast_shadow = 0
+multimesh = ExtResource("4_eyes")
+
+[node name="Eyes7" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 168, 0)
+rotation = Vector3(0, 5.81, 0)
+layers = 262144
+cast_shadow = 0
+multimesh = ExtResource("4_eyes")
+
+[node name="Eyes8" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 196, 0)
+rotation = Vector3(0, 2.07, 0)
+layers = 262144
+cast_shadow = 0
+multimesh = ExtResource("4_eyes")
+
+[node name="FallingCanvas" type="CanvasLayer" parent="."]
+layer = 10
+visible = false
+
+[node name="ScreenCopy" type="BackBufferCopy" parent="FallingCanvas"]
+copy_mode = 2
+
+[node name="FallEffect" type="ColorRect" parent="FallingCanvas"]
+material = SubResource("FallMaterial")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Impact" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
+volume_db = -3.0
+pitch_scale = 0.72
+stream = ExtResource("5_impact")

@@ -1,9 +1,9 @@
 extends Node3D
-## Three manually dragged story cards unlock the physical shotgun reward.
+## Three manually placed physical story items unlock the shotgun reward.
 
 signal busy_changed
 signal shotgun_collected
-const CARD := preload("res://scenes/table/Card3D.tscn")
+const ITEM := preload("res://scripts/props/StoryItem3D.gd")
 const OUTLINE := preload("res://assets/shader/inventory_outline.gdshader")
 const UI_AUDIO := preload("res://scripts/ui/InterfaceSounds.gd")
 const PICK_LAYER := 1 << 26
@@ -90,7 +90,7 @@ func _process(_delta: float) -> void:
 	($FocusArea/HandHoverShape as CollisionShape3D).disabled = not _focused()
 	hand.visible = interaction_enabled and _focused() and not get_tree().paused
 	for card_id: String in available_cards:
-		var card: Card3D = available_cards[card_id]
+		var card: ITEM = available_cards[card_id]
 		if card_id != dragging_id and card.get_parent() == hand and is_instance_valid(camera):
 			card.global_basis = camera.global_basis.orthonormalized().scaled(Vector3.ONE * HAND_SCALE)
 	if not can_interact:
@@ -101,7 +101,7 @@ func _process(_delta: float) -> void:
 	if not dragging_id.is_empty():
 		var hit: Variant = _drag_plane.intersects_ray(camera.project_ray_origin(pointer), camera.project_ray_normal(pointer))
 		if hit != null:
-			(available_cards[dragging_id] as Card3D).global_position = hit + _drag_offset
+			(available_cards[dragging_id] as ITEM).global_position = hit + _drag_offset
 		_set_socket_hover(_socket_at(pointer))
 	_set_gun_hover(not is_busy() and shotgun.visible and is_finite(_area_distance(shotgun_area, pointer)))
 
@@ -126,7 +126,7 @@ func _input(event: InputEvent) -> void:
 	var card_id := _card_at(event.position)
 	if not card_id.is_empty():
 		dragging_id = card_id
-		var card: Card3D = available_cards[card_id]
+		var card: ITEM = available_cards[card_id]
 		_drag_plane = Plane(camera.global_basis.z.normalized(), card.global_position)
 		var hit: Variant = _drag_plane.intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
 		_drag_offset = card.global_position - hit if hit != null else Vector3.ZERO
@@ -146,9 +146,9 @@ func _place_card(card_id: String, index: int) -> void:
 	_save_failed = false
 	snapping = true
 	busy_changed.emit()
-	var card: Card3D = available_cards[card_id]
+	var card: ITEM = available_cards[card_id]
 	card.reparent(self, true)
-	var target := (sockets.get_child(index).get_node("CardAnchor") as Marker3D).global_transform
+	var target := _item_socket_transform(card, index)
 	_animation = create_tween()
 	_animation.tween_property(card, "global_transform", target, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await _animation.finished
@@ -164,7 +164,7 @@ func _place_card(card_id: String, index: int) -> void:
 
 func _return_card(card_id: String) -> void:
 	if available_cards.has(card_id):
-		(available_cards[card_id] as Card3D).position = _card_homes[card_id]
+		(available_cards[card_id] as ITEM).position = _card_homes[card_id]
 
 
 func _cancel_drag() -> void:
@@ -180,19 +180,19 @@ func _refresh_from_save(animate_reward: bool = false) -> void:
 	_refresh_pending = false
 	var state := CollectionManager.get_vault_ritual_state()
 	for index: int in seated_cards.keys():
-		if str(state.slots[index]) != str((seated_cards[index] as Card3D).card_data.get("id", "")):
-			(seated_cards[index] as Card3D).queue_free()
+		if str(state.slots[index]) != str((seated_cards[index] as ITEM).card_data.get("id", "")):
+			(seated_cards[index] as ITEM).queue_free()
 			seated_cards.erase(index)
 	for card_id: String in available_cards.keys():
 		if state.slots.has(card_id) or CollectionManager.get_amount(card_id) <= 0:
-			(available_cards[card_id] as Card3D).queue_free()
+			(available_cards[card_id] as ITEM).queue_free()
 			available_cards.erase(card_id)
 			_card_homes.erase(card_id)
 	for index in range(3):
 		var card_id := str(state.slots[index])
 		if not card_id.is_empty() and not seated_cards.has(index):
 			var card := _make_card(card_id, self)
-			card.global_transform = (sockets.get_child(index).get_node("CardAnchor") as Marker3D).global_transform
+			card.global_transform = _item_socket_transform(card, index)
 			seated_cards[index] = card
 	for index in range(CollectionManager.RITUAL_CARD_IDS.size()):
 		var card_id: String = CollectionManager.RITUAL_CARD_IDS[index]
@@ -214,14 +214,27 @@ func _refresh_from_save(animate_reward: bool = false) -> void:
 	set_interaction_enabled(interaction_enabled)
 
 
-func _make_card(card_id: String, parent: Node3D) -> Card3D:
-	var card := CARD.instantiate() as Card3D
-	card.name = "RitualCard_" + card_id
+func _make_card(card_id: String, parent: Node3D) -> ITEM:
+	var card := ITEM.new()
+	card.name = "RitualItem_" + card_id
 	parent.add_child(card)
 	card.setup(CollectionManager.get_display_card(card_id))
-	card.description_label.skip()
 	_disable_card_input(card)
 	return card
+
+
+func _item_socket_transform(item: ITEM, index: int) -> Transform3D:
+	var anchor := sockets.get_child(index).get_node("CardAnchor") as Marker3D
+	# The cross and bullet lie face up; the water vessel stands on its base.
+	var angle := -25.0 if item.card_data.get("id") == "holy_water" else -90.0
+	var local_basis := Basis(Vector3.RIGHT, deg_to_rad(angle)).scaled(Vector3.ONE * 0.88)
+	var seated_bounds := item.bounds_in_basis(local_basis)
+	var local_origin: Vector3 = (sockets.get_child(index) as Node3D).to_local(anchor.global_position)
+	var recess := sockets.get_child(index).get_node("Recess") as MeshInstance3D
+	var recess_bounds := recess.transform * recess.get_aabb()
+	local_origin.y = recess_bounds.end.y + 0.008
+	local_origin.y -= seated_bounds.position.y
+	return (sockets.get_child(index) as Node3D).global_transform * Transform3D(local_basis, local_origin)
 
 
 func _disable_card_input(node: Node) -> void:
@@ -307,8 +320,8 @@ func _card_at(point: Vector2) -> String:
 	var nearest := INF
 	var result := ""
 	for card_id: String in available_cards:
-		var card: Card3D = available_cards[card_id]
-		var hit: Variant = AABB(Vector3(-0.44, -0.65, -0.12), Vector3(0.88, 1.3, 0.24)).intersects_segment(card.to_local(origin), card.to_local(end))
+		var card: ITEM = available_cards[card_id]
+		var hit: Variant = AABB(-card.bounds.size.max(Vector3(0.44, 0.60, 0.24)) * 0.5, card.bounds.size.max(Vector3(0.44, 0.60, 0.24))).intersects_segment(card.to_local(origin), card.to_local(end))
 		if hit != null:
 			var distance := origin.distance_to(card.to_global(hit))
 			if distance < nearest:
@@ -342,7 +355,7 @@ func _queue_refresh(_changed: Array = []) -> void:
 
 func _update_status() -> void:
 	var state := CollectionManager.get_vault_ritual_state()
-	var message := "Ziehe deine drei Story-Karten in die freien Sockel."
+	var message := "Ziehe deine drei Story-Objekte in die freien Sockel."
 	if _save_failed:
 		message = "Speichern fehlgeschlagen. Bitte erneut versuchen."
 	elif state.shotgun_collected:

@@ -87,6 +87,9 @@ func complete_npc_rescue_intro(npc_id: String) -> bool:
 	_npc_rescue_intros_pending[npc_id] = true
 	return false
 var greeting_completed := false
+var opening_fall_landed := false
+const CONTROLS_TUTORIAL_STEPS := 4
+var controls_tutorial_step := 0
 var weed_consumed := false
 signal story_package_queued
 var weed_package_pending := false
@@ -116,6 +119,16 @@ func is_training_session() -> bool:
 	return _training_owner != null and is_instance_valid(_training_owner.get_ref())
 
 
+func complete_opening_fall() -> bool:
+	if opening_fall_landed:
+		return true
+	opening_fall_landed = true
+	if save():
+		return true
+	opening_fall_landed = false
+	return false
+
+
 func complete_greeting() -> bool:
 	if greeting_completed:
 		return true
@@ -123,6 +136,16 @@ func complete_greeting() -> bool:
 	if save():
 		return true
 	greeting_completed = false
+	return false
+
+
+func advance_controls_tutorial(expected_step: int) -> bool:
+	if controls_tutorial_step != expected_step or controls_tutorial_step >= CONTROLS_TUTORIAL_STEPS or is_training_session():
+		return false
+	controls_tutorial_step += 1
+	if save():
+		return true
+	controls_tutorial_step -= 1
 	return false
 
 
@@ -179,6 +202,22 @@ func request_admin_weed_drop() -> void:
 
 func is_story_level_unlocked(story_level: int) -> bool:
 	return story_level >= 1 and story_level <= STORY_RULES.LEVEL_COUNT and story_level <= story_completed_level + 1
+
+
+func award_insurance(hit_count: int) -> Dictionary:
+	return _add_rewards(0, float(maxi(hit_count, 0)), true)
+
+
+func award_story_loss(story_level: int) -> Dictionary:
+	if is_training_session() or _story_transaction_active or not is_story_level_unlocked(story_level):
+		return {}
+	_story_transaction_active = true
+	var rewards := STORY_RULES.story_rewards(story_level)
+	# Reuse the saved reward transaction and fractional-cent remainder. A loss
+	# never advances the story, rescues NPCs or queues victory packages.
+	var result := _add_rewards(0, float(rewards["coins"]) / 3.0, true)
+	_story_transaction_active = false
+	return result
 
 
 func award_story_win(story_level: int) -> Dictionary:
@@ -651,6 +690,11 @@ func get_xp() -> int:
 	return xp
 
 
+func get_total_xp_earned() -> int:
+	var completed := level - 1
+	return xp + completed * BASE_XP_REQUIRED + XP_PER_LEVEL * completed * (completed - 1) / 2
+
+
 func get_xp_required() -> int:
 	return BASE_XP_REQUIRED + (level - 1) * XP_PER_LEVEL
 
@@ -784,6 +828,8 @@ func clear_profile_state() -> void:
 	weed_package_pending = false
 	cocaine_package_pending = false
 	greeting_completed = false
+	opening_fall_landed = false
+	controls_tutorial_step = 0
 	weed_consumed = false
 	weed_reward_unlocked = false
 	cocaine_consumed = false
@@ -842,6 +888,8 @@ func save() -> bool:
 	cfg.set_value("progression", "weed_package_pending", weed_package_pending)
 	cfg.set_value("progression", "cocaine_package_pending", cocaine_package_pending)
 	cfg.set_value("intro", "greeting_completed", greeting_completed)
+	cfg.set_value("intro", "opening_fall_landed", opening_fall_landed)
+	cfg.set_value("intro", "controls_tutorial_step", controls_tutorial_step)
 	cfg.set_value("progression", "weed_consumed", weed_consumed)
 	cfg.set_value("progression", "weed_reward_unlocked", weed_reward_unlocked)
 	cfg.set_value("progression", "cocaine_consumed", cocaine_consumed)
@@ -876,6 +924,10 @@ func load_currency() -> void:
 	if cfg.load(save_path) == OK:
 		# Existing profiles predate the greeting; only fresh/reset slots start it.
 		greeting_completed = bool(cfg.get_value("intro", "greeting_completed", true))
+		opening_fall_landed = bool(cfg.get_value("intro", "opening_fall_landed", true))
+		# Older played profiles need no first-start hints. Fresh profiles and
+		# interrupted introductions still receive the tutorial once.
+		controls_tutorial_step = clampi(int(cfg.get_value("intro", "controls_tutorial_step", CONTROLS_TUTORIAL_STEPS if greeting_completed else 0)), 0, CONTROLS_TUTORIAL_STEPS)
 		story_completed_level = clampi(int(cfg.get_value("story", "completed_level", 0)), 0, STORY_RULES.LEVEL_COUNT)
 		var rescued: Variant = cfg.get_value("story", "rescued_npcs", {"angel": story_completed_level > 0})
 		if rescued is Dictionary:

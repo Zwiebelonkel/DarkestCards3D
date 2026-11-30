@@ -1,5 +1,50 @@
 # Feature checks
 
+`deck_progress_hints_test.tscn` checks recursive optimal deck selection against
+exhaustive search, upgraded stats, exact owned copies, save rollback, opening
+slots, deck count/hover, the Repair Bot terminal secret, one-time key redemption,
+angel clues, level-up popups and per-profile first-game hints. Create an isolated
+copy with `tools/ux/prepare_validation.ps1`, then run the scene with marker
+`DECK_PROGRESS_HINTS_TESTS: PASS`. A rendered run captures the deck, hovered
+values, Repair Bot back, level popup and tutorial in `test-user/ux-*.png`.
+
+`shotgun_presentation_test.tscn` checks the real victory choice, breathing idle,
+minimal mouse rotation with offscreen clamping and focus-loss recovery, upward
+recoil/backward flight, bounded camera shake, one gameplay shot, cancellation
+during raise/flight and later replay in 16:9 and 4:3. Run through
+`tools/shotgun/prepare_validation.ps1` with isolated saves and marker
+`SHOTGUN_PRESENTATION_TESTS: PASS` (35 checks). A rendered run saves captures
+and motion samples under `test-user/shotgun-presentation/`.
+
+`shotgun_finisher_test.tscn` verifies the optional weapon choice after each owned
+Story victory, real button input, original pistol route, hidden inventory gun,
+3D shotgun shot, floor-mesh contact, disabled sprite/material billboards,
+fast camera route, authored fist frames, distinct Space presses, idle recovery,
+20-punch Kill sequence, saved ending, interruption cleanup and mode gates.
+It also covers the growing blood.png pool, one BloodBurst per hit, particle
+cleanup/budgets, floating fists and the short camera pull/return on every hit.
+It now includes the hit-18 mercy dialogue, explicit choices, both saved endings,
+white fade, increasing blood border, a pause before newPlayer rises, shared
+intro text with Steam/Du labels, cancellation during the intro and both actual
+automatic transitions to `credits.tscn` (155 checks).
+Run with isolated saves and `SHOTGUN_FINISHER_TESTS: PASS`. The former
+`shotgun_encounter_test.tscn` now runs the same replacement coverage.
+
+`finisher_credits_transition_test.tscn` keeps Main as the actual current root
+scene with an active cinematic during teardown. It checks both automatic
+endings, the pause/fade, hidden defeated text/buttons, saved branches and the
+unpaused credits (15 checks). Use isolated saves, a rendered job and marker
+`FINISHER_CREDITS_TRANSITION_TESTS: PASS`. This fixture exposed null SceneTree
+accesses that reparenting Main before the transition had masked.
+
+`story_item_objects_test.tscn` checks the original Silver Bullet, Holy Water,
+Crucifix, Jester Eye and Toilet Paper models, spinning acquisitions, disabled
+physics picking, upgrade wall/detail, journal articles/gallery and trade tray.
+It also checks exact geometry contact on the ritual sockets. Use an isolated
+profile and marker `STORY_ITEM_OBJECTS_TESTS: PASS` (88 checks). A rendered run
+saves views under `test-user/story-items/`. See
+[physical story items](../docs/validation/story-items/contract.md).
+
 `multiplayer_character_creation_test.tscn` checks the first Multiplayer click,
 cancel/Escape retry, explicit Apply (including defaults), direct lobby
 continuation, saved confirmation, slot/restart persistence and pause cleanup.
@@ -80,7 +125,7 @@ existing `holy_water_return_test.tscn` exercises the original return dialogue.
 return ending at the pack shop. All three verify the inward-facing arrival,
 idle stability, subsequent A/D turns and a later return without a dialogue.
 
-`boiler_puzzle_test.tscn` checks the numbered 3.4 / 5.1 / 5.8 / 1.8 solution,
+`boiler_puzzle_test.tscn` checks the numbered 3.4 / 5.1 / 5.8 / 1.3 solution,
 first cocaine use, actual valve release and tray input, atomic failed-save
 recovery, the Jester Eye → Crucifix exchange, Story Cards grouping and reload.
 Marker: `BOILER_PUZZLE_TESTS: PASS`. See [boiler-puzzle.md](../docs/boiler-puzzle.md).
@@ -530,5 +575,6 @@ filters and disappear when their setting is disabled.
 
 ```powershell
 ./tests/run_match_feature_tests.ps1 -Godot 'C:/path/to/godot.exe' -TestScene 'res://tests/presentation_settings_test.tscn' -SuccessMarker 'PRESENTATION_SETTINGS_TESTS: PASS' -ImportAssets -Visual
+./tests/run_match_feature_tests.ps1 -Godot 'C:/path/to/godot.exe' -TestScene 'res://tests/graphics_settings_test.tscn' -SuccessMarker 'GRAPHICS_SETTINGS_TESTS: PASS' -Visual
 ./tests/run_match_feature_tests.ps1 -Godot 'C:/path/to/godot.exe' -TestScene 'res://tests/turn_arrows_test.tscn' -SuccessMarker 'TURN_ARROWS_TESTS: PASS' -ImportAssets -Visual
 ```

@@ -1,4 +1,4 @@
-[gd_scene load_steps=44 format=3 uid="uid://dcp3rwdcgfp5j"]
+[gd_scene load_steps=45 format=3 uid="uid://dcp3rwdcgfp5j"]
 
 [ext_resource type="Script" uid="uid://b1qevsssthfu" path="res://scenes/table/GameTable.gd" id="1_onr2p"]
 [ext_resource type="PackedScene" uid="uid://dney7f8j2glf2" path="res://scenes/Stun.tscn" id="1_stun"]
@@ -22,6 +22,7 @@
 [ext_resource type="Texture2D" uid="uid://dyabult4prx1r" path="res://assets/characters/gun/flash.png" id="19_1as0s"]
 [ext_resource type="PackedScene" uid="uid://duwx2op48vlcw" path="res://scenes/LastStand.tscn" id="19_laststand"]
 [ext_resource type="Texture2D" uid="uid://xqj4ix8dr8n7" path="res://assets/characters/gun/gun.png" id="19_p1hll"]
+[ext_resource type="Texture2D" uid="uid://cofcpksfwutxi" path="res://assets/characters/player/fists.png" id="20_ubs1g"]
 [ext_resource type="AudioStream" uid="uid://65rdgeqebsfy" path="res://assets/sounds/SFX/shot.mp3" id="22_06uou"]
 [ext_resource type="Texture2D" uid="uid://bg8hbg2sn784t" path="res://assets/characters/blood.png" id="23_3leqy"]
 [ext_resource type="PackedScene" uid="uid://dwihrexic354d" path="res://scenes/multiplayer/MatchmakingScreen.tscn" id="23_online"]
@@ -179,6 +180,31 @@ mouse_filter = 2
 texture = ExtResource("25_gun_back")
 expand_mode = 1
 stretch_mode = 5
+
+[node name="FinisherCanvas" type="CanvasLayer" parent="."]
+layer = 110
+visible = false
+
+[node name="PlayerFistsMount" type="Control" parent="FinisherCanvas"]
+layout_mode = 3
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = 420.0
+offset_bottom = 420.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="fists" type="Sprite2D" parent="FinisherCanvas/PlayerFistsMount"]
+modulate = Color(0.0562916, 0.0562916, 0.0562916, 1)
+texture_filter = 1
+position = Vector2(3.05176e-05, -257)
+scale = Vector2(8.9082, 8.9082)
+texture = ExtResource("20_ubs1g")
+hframes = 3
 
 [node name="Table" type="MeshInstance3D" parent="."]
 visible = false

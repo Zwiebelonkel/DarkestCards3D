@@ -3,7 +3,7 @@
 The audit compares the effect catalog and innate card metadata with the actual
 `GameTable._resolve_duel` and `_apply_start_turn_effects` execution paths. Deck
 Burn and Draw On Kill are retired; legacy data migrates to Draw On Death. The current
-catalog has **23 distinct effect types** (Armor has multiple rarity/value rows).
+catalog has **26 distinct effect types** (Armor has multiple rarity/value rows).
 
 ## Runtime coverage
 
@@ -38,6 +38,9 @@ not transport authorization. Existing ENet suites below cover transport and ACKs
 
 | Declared type | Trigger and parameter contract | Executed audit cases |
 | --- | --- | --- |
+| `eternal_rage` | Confirmed attack, counter or Cleave kill splits post-mitigation surplus between living direct neighbors; subsequent overflow kills propagate their remainder | `_check_new_effect_smoke`; `new_combat_effects_test`: conservation, edges, armor, shields, survival saves, source death, Cleave and replacement exclusion |
+| `sauna` | Owner turn start heals each living ally for `floor(remaining combat deck / 2)` per living source, capped at max HP | `_check_new_effect_smoke`; `new_combat_effects_test`: odd/empty reserves, own side, multiple sources, periodic ordering, no revival or suffering cleanse |
+| `insurance` | Actual death pays the current owner one base Soul Coin per damaging contact, including the lethal hit | `_check_new_effect_smoke`; `new_combat_effects_test`: shields, ticks, triple strikes, resurrection, theft, save rollback, real fighter/spectator snapshots and duplicate claims |
 | `armor` | Incoming ordinary damage; rounded `value` reduction | `_check_defenses`: 10%, 25%, 35%, 50%, 75%; Bodyguard own armor |
 | `shield_first_hit` | First positive ordinary hit only | `_check_defenses`: consume once, second hit, zero damage; target shield before Bodyguard |
 | `regeneration` | Owner turn start; heal `value`, cap at max HP | `_check_poison_and_regeneration`; capped healing popup in `damage_numbers_test` |
@@ -141,3 +144,6 @@ paths redirected to `res://test-user/`; player saves were not opened by the test
 All listed runs exited with code 0. Some existing scene suites still report
 Godot resource/ObjectDB warnings during shutdown; no script errors occurred.
 The new Bodyguard suite waits for full death-flight cleanup before exiting.
+
+Shiny is exclusively the intrinsic team support of Holo combat instances;
+it occupies no effect slot and cannot be rolled as an effect.

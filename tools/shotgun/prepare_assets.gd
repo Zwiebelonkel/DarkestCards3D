@@ -3,7 +3,7 @@ extends Node
 
 func _ready() -> void:
 	GameCurrency.set_process(false)
-	for sheet: String in ["satanPanic", "satanKill"]:
+	for sheet: String in ["satanPanic", "satanPanic2", "satanPanic3", "satanKill"]:
 		var path := "res://assets/characters/satan/" + sheet
 		var source := Image.load_from_file(path + ".png")
 		var mask := Image.create(source.get_width(), source.get_height(), false, Image.FORMAT_RGB8)

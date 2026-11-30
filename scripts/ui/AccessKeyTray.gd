@@ -214,7 +214,7 @@ func refresh_keys() -> void:
 		if card_id in ["jester_eye", "toilet_paper"]:
 			var eye_art := EYE_PREVIEW.new()
 			if card_id == "toilet_paper":
-				eye_art.model_scene = preload("res://assets/environments/props/toiletpaper/toiletpaper.glb")
+				eye_art.model_scene = preload("res://scenes/props/story_items/ToiletPaper.tscn")
 				eye_art.normalize_model = true
 			eye_art.name = "Art"
 			eye_art.position = Vector3(0, 0.10, 0.034)

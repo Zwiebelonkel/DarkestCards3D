@@ -7,6 +7,7 @@ uniform float feather : hint_range(0.005, 0.15) = 0.065;
 uniform float irregularity : hint_range(0.0, 0.2) = 0.02;
 uniform float corner_radius : hint_range(0.02, 0.3) = 0.16;
 uniform float fade_progress : hint_range(0.0, 1.0) = 1.0;
+uniform float intensity : hint_range(0.0, 2.0) = 1.0;
 uniform float pattern_seed = 0.0;
 
 // Hashes ohne sin(): reine ALU-Operationen, schneller und stabil auf Mobile/Web
@@ -51,7 +52,7 @@ void fragment() {
 	// Per Script gesetzte Werte werden nicht durch hint_range geklammert;
 	// ein Overshoot im Tween würde sonst pow() mit negativer Basis (NaN) füttern.
 	float fade = clamp(fade_progress, 0.0, 1.0);
-	float opacity = blood_color.a * pow(1.0 - fade, 1.35);
+	float opacity = blood_color.a * pow(1.0 - fade, 1.35) * clamp(intensity, 0.0, 2.0);
 
 	// Komplett ausgeblendet: sofort raus, kein Noise, kein Blending.
 	if (opacity < 0.002) {

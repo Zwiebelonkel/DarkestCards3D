@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environments/props/toiletpaper/toiletpaper.glb" id="model"]
+[ext_resource type="Material" path="res://scenes/props/story_items/ToiletPaper_material_0.tres" id="material_0"]
+[ext_resource type="Material" path="res://scenes/props/story_items/ToiletPaper_material_1.tres" id="material_1"]
+
+[node name="ToiletPaper" type="Node3D"]
+metadata/display_bounds = AABB(-0.356646, -0.522316, -0.375, 0.713292, 1.04463, 0.75)
+metadata/source_model = "res://assets/environments/props/toiletpaper/toiletpaper.glb"
+
+[node name="Model" parent="." instance=ExtResource("model")]
+transform = Transform3D(0.375, 0, 0, 0, 0.375, 0, 0, 0, 0.375, 0, 0.147316, 0)
+
+[node name="Cylinder" parent="Model" index="0"]
+surface_material_override/0 = ExtResource("material_0")
+surface_material_override/1 = ExtResource("material_1")
+
+[editable path="Model"]

@@ -1,0 +1,36 @@
+{
+  "failures": [],
+  "manifest": "res://scenes/props/story_items/SilverBullet.asset.json",
+  "metrics": {
+    "bounds": {
+      "position": [
+        -0.187797829508781,
+        -0.539999783039093,
+        -0.184944748878479
+      ],
+      "size": [
+        0.375595659017563,
+        1.0799994468689,
+        0.369889497756958
+      ]
+    },
+    "collision_shapes": 0,
+    "collision_triangles": 0,
+    "concave_collision_shapes": 0,
+    "lights": 0,
+    "mesh_instances": 1,
+    "multimesh_buffer_floats": 0,
+    "multimesh_elements": 0,
+    "multimesh_instances": 0,
+    "multimesh_invalid_buffers": 0,
+    "multimesh_missing_custom_aabb": 0,
+    "nodes": 3,
+    "nonuniform_scales": 0,
+    "particles": 0,
+    "surfaces": 3,
+    "triangles": 320,
+    "unique_materials": 3
+  },
+  "passed": true,
+  "target": "res://scenes/props/story_items/SilverBullet.tscn"
+}

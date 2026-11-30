@@ -1,0 +1,215 @@
+[gd_resource type="Theme" load_steps=17 format=3 uid="uid://32dbinku62qf"]
+
+[ext_resource type="FontFile" uid="uid://byj0nnjh637o8" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="1_font"]
+
+[sub_resource type="StyleBoxFlat" id="Dialog"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+bg_color = Color(0.0667, 0.0863, 0.1059, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 4
+border_color = Color(0.5725, 0.4471, 0.2745, 1)
+
+[sub_resource type="StyleBoxFlat" id="ButtonDisabled"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0941, 0.1059, 0.1176, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.2471, 0.2353, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0, 0, 0, 1)
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.8784, 0.6471, 1)
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="ButtonHover"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.251, 0.2157, 0.1647, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.7098, 0.5725, 0.3529, 1)
+
+[sub_resource type="StyleBoxFlat" id="ButtonPressed"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1882, 0.1451, 0.102, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.8078, 0.6157, 0.3255, 1)
+
+[sub_resource type="StyleBoxFlat" id="Button"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1529, 0.1569, 0.1451, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.4039, 0.3176, 0.2157, 1)
+
+[sub_resource type="StyleBoxLine" id="Rail"]
+color = Color(0.37, 0.29, 0.17, 1)
+
+[sub_resource type="StyleBoxFlat" id="PlayHover"]
+content_margin_left = 26.0
+content_margin_top = 8.0
+content_margin_right = 26.0
+content_margin_bottom = 8.0
+bg_color = Color(0.651, 0.451, 0.1922, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.898, 0.7412, 0.4627, 1)
+
+[sub_resource type="StyleBoxFlat" id="PlayPressed"]
+content_margin_left = 26.0
+content_margin_top = 8.0
+content_margin_right = 26.0
+content_margin_bottom = 8.0
+bg_color = Color(0.3882, 0.2627, 0.098, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.8784, 0.6941, 0.3725, 1)
+
+[sub_resource type="StyleBoxFlat" id="Play"]
+content_margin_left = 26.0
+content_margin_top = 8.0
+content_margin_right = 26.0
+content_margin_bottom = 8.0
+bg_color = Color(0.5059, 0.3412, 0.1333, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.7216, 0.5686, 0.3333, 1)
+
+[sub_resource type="StyleBoxFlat" id="SlotHover"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.1294, 0.1412, 0.1608, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.5725, 0.4471, 0.2745, 1)
+
+[sub_resource type="StyleBoxFlat" id="SlotSelectedHover"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.2196, 0.1647, 0.102, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.8157, 0.6471, 0.3922, 1)
+
+[sub_resource type="StyleBoxFlat" id="Slot"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.0824, 0.098, 0.1137, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.3216, 0.2784, 0.2078, 1)
+
+[sub_resource type="StyleBoxFlat" id="SlotSelected"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.1765, 0.1373, 0.0902, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.6667, 0.5059, 0.2784, 1)
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.0392, 0.051, 0.0627, 1)
+border_width_left = 8
+border_width_top = 8
+border_width_right = 8
+border_width_bottom = 8
+border_color = Color(0.1412, 0.1412, 0.149, 1)
+shadow_color = Color(0, 0, 0, 0.72)
+shadow_size = 8
+shadow_offset = Vector2(0, 5)
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 18
+AcceptDialog/styles/panel = SubResource("Dialog")
+Button/colors/font_color = Color(0.8784, 0.8353, 0.7412, 1)
+Button/colors/font_disabled_color = Color(0.4863, 0.4706, 0.4392, 1)
+Button/colors/font_focus_color = Color(1, 0.9412, 0.7922, 1)
+Button/colors/font_hover_color = Color(1, 0.9412, 0.7922, 1)
+Button/colors/font_pressed_color = Color(1, 0.9216, 0.7529, 1)
+Button/styles/disabled = SubResource("ButtonDisabled")
+Button/styles/focus = SubResource("Focus")
+Button/styles/hover = SubResource("ButtonHover")
+Button/styles/hover_pressed = SubResource("ButtonPressed")
+Button/styles/normal = SubResource("Button")
+Button/styles/pressed = SubResource("ButtonPressed")
+HSeparator/styles/separator = SubResource("Rail")
+Label/colors/font_color = Color(0.8353, 0.8392, 0.8471, 1)
+MenuPlayButton/base_type = &"Button"
+MenuPlayButton/colors/font_color = Color(1, 0.949, 0.8078, 1)
+MenuPlayButton/colors/font_outline_color = Color(0.1608, 0.102, 0.0471, 1)
+MenuPlayButton/constants/outline_size = 3
+MenuPlayButton/font_sizes/font_size = 21
+MenuPlayButton/styles/hover = SubResource("PlayHover")
+MenuPlayButton/styles/hover_pressed = SubResource("PlayPressed")
+MenuPlayButton/styles/normal = SubResource("Play")
+MenuPlayButton/styles/pressed = SubResource("PlayPressed")
+MenuSaveSlot/base_type = &"Button"
+MenuSaveSlot/styles/hover = SubResource("SlotHover")
+MenuSaveSlot/styles/hover_pressed = SubResource("SlotSelectedHover")
+MenuSaveSlot/styles/normal = SubResource("Slot")
+MenuSaveSlot/styles/pressed = SubResource("SlotSelected")
+PanelContainer/styles/panel = SubResource("Panel")

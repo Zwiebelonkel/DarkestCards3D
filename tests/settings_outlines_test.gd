@@ -44,7 +44,7 @@ func _run() -> void:
 	await capture("presentation-options")
 	var sliders := settings.find_children("*", "Slider", true, false)
 	var checkboxes := settings.find_children("*", "CheckBox", true, false)
-	check(sliders.size() == 7 and checkboxes.size() == 4, "All seven settings sliders and all four checkboxes are covered")
+	check(sliders.size() == 7 and checkboxes.size() == 9 + CardDatabase.REWARD_RARITIES.size(), "All settings sliders, graphics checkboxes and cheat rarity checkboxes are covered")
 	for slider: Slider in sliders:
 		var outlined := true
 		for style_name in ["slider", "grabber_area", "grabber_area_highlight"]:
@@ -95,7 +95,8 @@ func _run() -> void:
 	check(is_equal_approx(settings.satan_voice_pitch_slider.min_value, 0.35) and is_equal_approx(settings.satan_voice_pitch_slider.max_value, 0.9) and is_equal_approx(settings.satan_voice_pitch_slider.value, 0.62), "Pitch layout retains the original range and loaded setting")
 	await move_slider(settings.satan_voice_pitch_slider, 0.75)
 	check(absf(SettingsManager.satan_voice_pitch - 0.76) < 0.015 and settings.satan_voice_pitch_value.text == "%d%%" % roundi(SettingsManager.satan_voice_pitch * 100.0), "Dragging the visible pitch track updates both the setting and percentage")
-	await move_slider(settings.satan_voice_volume_slider, 0.4)
+	var voice_slider := settings.satan_voice_volume_slider
+	await move_slider(voice_slider, (0.4 - voice_slider.min_value) / (voice_slider.max_value - voice_slider.min_value))
 	check(absf(SettingsManager.satan_voice_volume - 0.4) < 0.05, "Nested voice volume slider remains draggable after scrolling")
 	await capture("voice")
 	settings.close()

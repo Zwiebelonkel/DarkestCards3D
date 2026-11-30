@@ -159,6 +159,9 @@ var _deck_fan_tween_running := false
 var _deck_fan_cards: Array[Card3D] = []
 var _deck_fan_base_transforms: Dictionary = {}
 var _deck_reflow_tweens: Dictionary = {}
+var _deck_hovered_card: Card3D
+var _deck_count_layer: CanvasLayer
+var _deck_count_label: Label
 
 
 func _ready() -> void:
@@ -172,6 +175,7 @@ func _ready() -> void:
 	_build_collection()
 	_setup_deck_overview_button()
 	_setup_deck_management_buttons()
+	_setup_deck_counter()
 
 	_deck_button_base_pos = _deck_button.position
 	_deck_button_scene_transform = _deck_button.transform
@@ -238,6 +242,8 @@ func _on_angel_modal_changed(opened: bool) -> void:
 
 func _process(delta: float) -> void:
 	_sync_angel_context()
+	_update_deck_counter()
+	_update_deck_fan_hover()
 	if not _can_rotate_detail():
 		_detail_rotation.stop()
 	if is_angel_dialog_open():
@@ -983,7 +989,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			# Nur Linksklick behandeln
 			if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-				var card := _collection_card_under_mouse(event.position)
+				var card := _deck_card_at_pointer(event.position)
 				if card != null and not _deck_fan_tween_running:
 					_start_drag_fan_card(card, str(card.card_data.get("id", "")))
 					get_viewport().set_input_as_handled()
@@ -1083,7 +1089,7 @@ func _try_remove_hovered_deck_card(event: InputEventMouseButton) -> bool:
 		return false
 	if _deck_fan_tween_running or _dragged_fan_card != null:
 		return false
-	var card := _collection_card_under_mouse(event.position)
+	var card := _deck_card_at_pointer(event.position) if _deck_fan_open else _collection_card_under_mouse(event.position)
 	if card == null:
 		return false
 	# Handle the closest card before physics picking dispatches to overlapping Areas.
@@ -1380,6 +1386,108 @@ func _connect_fan_card_input(card: Card3D, card_id: String) -> void:
 		card.card_unhovered.connect(_on_effect_card_unhovered)
 
 
+func _setup_deck_counter() -> void:
+	_deck_count_layer = CanvasLayer.new()
+	_deck_count_layer.name = "DeckCounter"
+	_deck_count_layer.layer = 4
+	add_child(_deck_count_layer)
+	_deck_count_label = Label.new()
+	_deck_count_label.name = "CardCount"
+	_deck_count_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_deck_count_label.offset_left = -330
+	_deck_count_label.offset_right = -28
+	_deck_count_label.offset_top = -50
+	_deck_count_label.offset_bottom = -16
+	_deck_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_deck_count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_deck_count_label.add_theme_font_override("font", VCR_FONT)
+	_deck_count_label.add_theme_font_size_override("font_size", 24)
+	_deck_count_label.add_theme_color_override("font_color", Color("e5d6b6"))
+	_deck_count_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_deck_count_label.add_theme_constant_override("shadow_offset_x", 2)
+	_deck_count_label.add_theme_constant_override("shadow_offset_y", 2)
+	_deck_count_layer.add_child(_deck_count_label)
+	_update_deck_counter()
+
+
+func _update_deck_counter() -> void:
+	if not is_instance_valid(_deck_count_label):
+		return
+	_deck_count_label.visible = _deck_fan_open and is_visible_in_tree()
+	if _deck_count_label.visible:
+		_deck_count_label.text = Localization.format_text("Karten: %d / %d", [DeckManager.battle_deck.size(), DeckManager.MAX_DECK_SIZE])
+
+
+func _deck_card_at_pointer(pointer: Vector2) -> Card3D:
+	# Test resting poses as well as raised cards. Moving the card must not
+	# remove its original hover target and make it oscillate under the mouse.
+	var direct := _collection_card_under_mouse(pointer)
+	if not _deck_fan_open or not is_instance_valid(camera):
+		return direct
+	if direct != null and direct == _deck_hovered_card:
+		return direct
+	if not is_instance_valid(_deck_hovered_card):
+		return direct
+	var origin := camera.project_ray_origin(pointer)
+	var direction := camera.project_ray_normal(pointer)
+	var nearest := INF
+	var result: Card3D
+	for card: Card3D in _deck_fan_cards:
+		if not is_instance_valid(card) or not card.is_visible_in_tree():
+			continue
+		var base: Dictionary = _deck_fan_base_transforms.get(card, {})
+		if base.is_empty():
+			continue
+		# Poses store local rotation/scale but world position. Include the
+		# collection's authored rotation and scale, as the real collider does.
+		var pose := Transform3D(global_basis * Basis.from_euler((base["rotation"] as Vector3) * PI / 180.0).scaled(base["scale"]), base["position"])
+		var inverse := pose.affine_inverse()
+		var hit: Variant = AABB(Vector3(-0.39, -0.54, -0.04), Vector3(0.78, 1.08, 0.08)).intersects_ray(inverse * origin, inverse.basis * direction)
+		if hit == null:
+			continue
+		var distance := origin.distance_to(pose * (hit as Vector3))
+		if distance < nearest:
+			nearest = distance
+			result = card
+	return result if result != null else direct
+
+
+func _update_deck_fan_hover() -> void:
+	var allowed := _deck_fan_open and not _deck_fan_tween_running and not _deck_input_suspended and _dragged_fan_card == null and is_visible_in_tree() and not get_tree().paused and is_instance_valid(camera) and get_viewport().get_camera_3d() == camera
+	_set_deck_hovered_card(_deck_card_at_pointer(get_viewport().get_mouse_position()) if allowed else null)
+
+
+func _set_deck_hovered_card(card: Card3D) -> void:
+	if card == _deck_hovered_card:
+		return
+	var previous := _deck_hovered_card
+	_deck_hovered_card = card
+	if is_instance_valid(previous) and previous != _dragged_fan_card:
+		_snap_fan_card_back(previous)
+		_on_effect_card_unhovered(previous)
+	if not is_instance_valid(card) or not _deck_fan_base_transforms.has(card):
+		return
+	_stop_deck_reflow(card)
+	var base: Dictionary = _deck_fan_base_transforms[card]
+	var target: Vector3 = base["position"] + camera.global_basis.y * 0.32 + camera.global_basis.z * 0.72
+	var viewport_size := get_viewport().get_visible_rect().size
+	var projected := camera.unproject_position(target)
+	var world_scale: Vector3 = global_basis.get_scale() * (base["scale"] as Vector3) * 1.3
+	var corner := camera.unproject_position(target + camera.global_basis.x * 0.43 * world_scale.x + camera.global_basis.y * 0.62 * world_scale.y)
+	var margin := (corner - projected).abs() + Vector2(18, 18)
+	margin = margin.min(viewport_size * 0.48)
+	projected = projected.clamp(margin, viewport_size - margin)
+	target = camera.project_position(projected, -camera.to_local(target).z)
+	var facing_rotation := (global_basis.inverse() * camera.global_basis).orthonormalized().get_euler() * 180.0 / PI
+	var tween := create_tween().set_parallel(true)
+	_deck_reflow_tweens[card] = tween
+	tween.tween_property(card, "global_position", target, hover_duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(card, "rotation_degrees", facing_rotation, hover_duration)
+	tween.tween_property(card, "scale", (base["scale"] as Vector3) * 1.3, hover_duration)
+	_play_card_hover_sfx()
+	_on_effect_card_hovered(card)
+
+
 func _on_fan_card_input(
 	_camera: Node,
 	event: InputEvent,
@@ -1405,6 +1513,7 @@ func _on_fan_card_input(
 func _remove_card_from_fan(card: Card3D, card_id: String) -> void:
 	if card_id == "":
 		return
+	_set_deck_hovered_card(null)
 	if _effect_overview != null:
 		_effect_overview.hide_overview(card)
 
@@ -1481,6 +1590,7 @@ func _close_deck_fan() -> void:
 	if _deck_fan_tween_running:
 		return
 	_hide_effect_overview()
+	_set_deck_hovered_card(null)
 
 	_deck_fan_open = false
 	_deck_fan_tween_running = true
@@ -1577,6 +1687,7 @@ func _start_drag_fan_card(card: Card3D, card_id: String) -> void:
 	if is_angel_dialog_open() or not is_instance_valid(card) or _dragged_fan_card != null or _deck_fan_tween_running or _deck_input_suspended:
 		return
 	_hide_effect_overview()
+	_set_deck_hovered_card(null)
 	_stop_deck_reflow(card)
 
 	_dragged_fan_card = card
@@ -1759,6 +1870,7 @@ func _calculate_fan_transform(index: int, count: int) -> Dictionary:
 	}
 	
 func _reflow_deck_fan() -> void:
+	_set_deck_hovered_card(null)
 	var valid_cards: Array[Card3D] = []
 
 	for card in _deck_fan_cards:
@@ -2157,10 +2269,10 @@ func _setup_deck_management_buttons() -> void:
 			clear_deck_button.pressed.connect(_on_clear_deck_pressed)
 
 	if random_deck_button != null:
-		random_deck_button.label_text = "RANDOM DECK"
+		random_deck_button.label_text = "AUTODECK"
 
-		if not random_deck_button.pressed.is_connected(_on_random_deck_pressed):
-			random_deck_button.pressed.connect(_on_random_deck_pressed)
+		if not random_deck_button.pressed.is_connected(_on_auto_deck_pressed):
+			random_deck_button.pressed.connect(_on_auto_deck_pressed)
 
 	_set_deck_management_buttons_visible(false)
 
@@ -2182,6 +2294,7 @@ func _on_clear_deck_pressed() -> void:
 	if _deck_fan_tween_running:
 		return
 	_hide_effect_overview()
+	_set_deck_hovered_card(null)
 
 	_deck_fan_tween_running = true
 
@@ -2248,111 +2361,27 @@ func _on_clear_deck_pressed() -> void:
 	if _deck_button != null and is_instance_valid(_deck_button):
 		_update_deck_button_state()
 
+# Retain the old entry point for existing scene integrations.
 func _on_random_deck_pressed() -> void:
+	await _on_auto_deck_pressed()
+
+
+func _on_auto_deck_pressed() -> void:
 	get_viewport().set_input_as_handled()
-	if is_angel_dialog_open():
+	if is_angel_dialog_open() or not _deck_fan_open or _deck_fan_tween_running or _deck_input_suspended or get_tree().paused:
 		return
-
-	if not _deck_fan_open:
-		return
-
-	if _deck_fan_tween_running:
-		return
+	_cancel_deck_drag()
+	_set_deck_hovered_card(null)
 	_hide_effect_overview()
-
-	_deck_fan_tween_running = true
-
-	if _dragged_fan_card != null:
-		_dragged_fan_card = null
-		_dragged_fan_card_id = ""
-
-	# ---------------------------------------------------------
-	# Aktuelles Deck leeren
-	# ---------------------------------------------------------
-	var current_deck: Array[String] = DeckManager.get_deck_cards()
-
-	for card_id: String in current_deck:
-		DeckManager.remove_card(card_id)
-
-	# ---------------------------------------------------------
-	# Aktuell sichtbare Fan-Karten entfernen
-	# ---------------------------------------------------------
-	for card: Card3D in _deck_fan_cards:
-		if card != null and is_instance_valid(card):
-			_stop_deck_reflow(card)
-			card.queue_free()
-
-	_deck_fan_cards.clear()
-	_deck_fan_base_transforms.clear()
-
-	# ---------------------------------------------------------
-	# Pool aus allen tatsächlich besessenen Karten erstellen
-	_refresh_starting_hand_slots()
-	# ---------------------------------------------------------
-	var random_pool: Array[String] = []
-	var owned_cards: Dictionary = CollectionManager.get_owned_cards()
-
-	for card_id_variant: Variant in owned_cards.keys():
-		var card_id := str(card_id_variant)
-		var owned_amount := int(
-			owned_cards.get(card_id_variant, 0)
-		)
-
-		if card_id == "":
-			continue
-
-		if owned_amount <= 0:
-			continue
-
-		var data: Dictionary = CardDatabase.get_card(card_id)
-
-		if not CardData.is_combat_card(data):
-			continue
-
-		# Jede besessene Kopie kommt einmal in den Pool.
-		for copy_index: int in range(owned_amount):
-			random_pool.append(card_id)
-
-	random_pool.shuffle()
-
-	# ---------------------------------------------------------
-	# Deck bis zur Maximalgröße füllen
-	# ---------------------------------------------------------
-	for card_id: String in random_pool:
-		if DeckManager.is_full():
-			break
-
-		if not DeckManager.can_add_card(card_id):
-			continue
-
-		DeckManager.add_card(card_id)
-
-	_refresh_collection_amount_labels()
-
-	_deck_fan_tween_running = false
-	_deck_fan_open = true
-
-	_set_deck_management_buttons_visible(true)
-
-	var new_deck: Array[String] = DeckManager.get_deck_cards()
-
-	if new_deck.is_empty():
-		empty_label.text = "Keine Karten für Random Deck verfügbar"
+	if not DeckManager.build_auto_deck():
+		empty_label.text = Localization.text("Autodeck konnte nicht gespeichert werden.")
 		empty_label.visible = true
 		return
-
-	empty_label.text = Localization.format_text("Deck: %d / %d", [
-		new_deck.size(),
-		DeckManager.MAX_DECK_SIZE
-	])
-
-	empty_label.visible = true
-
-	if _deck_button != null and is_instance_valid(_deck_button):
-		_update_deck_button_state()
-
-	# Fan mit dem neu erzeugten Deck wieder aufbauen.
+	_refresh_collection_amount_labels()
+	_update_deck_button_state()
+	_play_fly_sfx()
 	await _rebuild_open_deck_fan()
+	_update_deck_counter()
 
 func _rebuild_open_deck_fan() -> void:
 	if not _deck_fan_open or _deck_fan_tween_running:

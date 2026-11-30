@@ -1,11 +1,16 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/BloodOverlay.gd" id="1_script"]
 [ext_resource type="Shader" path="res://assets/shader/blood_border.gdshader" id="2_shader"]
+[ext_resource type="Script" path="res://scripts/ui/BloodOnScreen.gd" id="3_splashes"]
+[ext_resource type="Shader" path="res://assets/shader/bloodOnScreen.gdshader" id="4_splashes"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blood"]
 shader = ExtResource("2_shader")
 shader_parameter/fade_progress = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_splashes"]
+shader = ExtResource("4_splashes")
 
 [node name="BloodOverlay" type="CanvasLayer" groups=["screen_overlay_effects"]]
 layer = 0
@@ -20,3 +25,18 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="BloodRefractionCopy" type="BackBufferCopy" parent="."]
+visible = false
+copy_mode = 2
+
+[node name="BloodOnScreen" type="ColorRect" parent="."]
+visible = false
+material = SubResource("ShaderMaterial_splashes")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_splashes")

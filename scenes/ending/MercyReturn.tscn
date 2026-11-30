@@ -1,0 +1,76 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/ending/MercyReturn.gd" id="Return"]
+[ext_resource type="FontFile" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="2"]
+[ext_resource type="Script" path="res://scripts/main/SatanGreeting.gd" id="Greeting"]
+[ext_resource type="Script" path="res://scripts/SpriteAnim.gd" id="Animate"]
+[ext_resource type="Texture2D" path="res://assets/characters/satan/satan.png" id="Satan"]
+[ext_resource type="Material" path="res://assets/characters/satan/eye_glow.tres" id="Eyes"]
+[ext_resource type="PackedScene" path="res://scenes/fx/DirtyLensLayer.tscn" id="Lens"]
+[ext_resource type="PackedScene" path="res://scenes/fx/RetroColorLayer.tscn" id="Grade"]
+[ext_resource type="AudioStream" path="res://assets/sounds/SFX/crateThrow.mp3" id="Impact"]
+
+[sub_resource type="Environment" id="DarkRoom"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+ambient_light_source = 3
+glow_enabled = true
+glow_normalized = true
+glow_intensity = 8.0
+glow_strength = 1.07
+glow_bloom = 0.32
+
+[node name="MercyReturn" type="Node3D"]
+script = ExtResource("Return")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.978148, 0.207912, 0, -0.207912, 0.978148, 0, 2.05, -0.059582)
+environment = SubResource("DarkRoom")
+current = true
+fov = 58.0
+
+[node name="CanvasLayer" parent="Camera" instance=ExtResource("Lens")]
+
+[node name="CanvasLayer2" parent="Camera" instance=ExtResource("Grade")]
+
+[node name="Satan" type="Sprite3D" parent="."]
+transform = Transform3D(1.7208, 0, 0, 0, 1.687421, 0.337302, 0, -0.337302, 1.687421, -0.009925, 1.245836, -5.402574)
+material_override = ExtResource("Eyes")
+pixel_size = 0.0195
+billboard = 1
+texture_filter = 0
+texture = ExtResource("Satan")
+hframes = 25
+script = ExtResource("Animate")
+fps = 15.0
+
+[node name="Impact" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Impact")
+pitch_scale = 0.63
+bus = &"SFX"
+autoplay = true
+
+[node name="SatanGreeting" type="Node3D" parent="."]
+script = ExtResource("Greeting")
+
+[node name="ReturnEnding" type="CanvasLayer" parent="."]
+layer = 140
+visible = false
+
+[node name="Black" type="ColorRect" parent="ReturnEnding"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="Title" type="Label" parent="ReturnEnding/Black"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 58
+theme_override_colors/font_color = Color(0.92, 0.82, 0.60, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "ENDE"

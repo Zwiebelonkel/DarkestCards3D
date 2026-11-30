@@ -235,6 +235,9 @@ func _drag(card: Card3D, to: Vector3) -> void:
 	_move(target)
 	await settle(0.04)
 	_button(target, MOUSE_BUTTON_LEFT, false)
+	# Geometry assertions below concern the resting layout; leave the target
+	# so the new inspection hover does not intentionally lift the placed card.
+	_move(Vector2(8, 400))
 	await settle(0.24)
 	if is_instance_valid(card):
 		card.remove_meta("test_pointer")
@@ -246,6 +249,7 @@ func _right_click(card: Card3D) -> void:
 	await settle(0.025)
 	_button(point, MOUSE_BUTTON_RIGHT, true)
 	_button(point, MOUSE_BUTTON_RIGHT, false)
+	_move(Vector2(8, 400))
 	await settle(0.12)
 
 

@@ -3,7 +3,8 @@ class_name UpgradeWallCollection
 
 signal detail_open_changed(open: bool)
 
-const CARD_SCENE := preload("res://scenes/table/Card3D.tscn")
+const ITEM := preload("res://scripts/props/StoryItem3D.gd")
+const PRESENTATION := preload("res://scripts/ui/CollectionPresentation.gd")
 const FONT := preload("res://fonts/VCR_OSD_MONO_1.001.ttf")
 const DETAIL_ROTATION := preload("res://scripts/card/CardDetailRotation.gd")
 const CARD_GROUPS := {
@@ -51,7 +52,7 @@ var _hovered_id := ""
 var _cards_root: Node3D
 var _empty_label: Label3D
 var _summary_label: Label3D
-var _detail_card: Card3D
+var _detail_card: Node3D
 var _detail_id := ""
 var _detail_layer: CanvasLayer
 var _detail_controls: Control
@@ -86,7 +87,7 @@ func _process(delta: float) -> void:
 	var hovered := _card_at(get_viewport().get_mouse_position()) if _can_interact() else ""
 	_hovered_id = hovered
 	for card_id: String in _cards:
-		var card: Card3D = _cards[card_id]
+		var card: Node3D = _cards[card_id]
 		if not card.visible:
 			continue
 		var active := card_id == hovered
@@ -257,7 +258,7 @@ func refresh_collection() -> void:
 		var detail_row: int = _card_rows[_detail_id]
 		_scroll_row = clampi(_scroll_row, maxi(detail_row - VISIBLE_ROWS + 1, 0), detail_row)
 	for card_id: String in _card_rows:
-		var card: Card3D
+		var card: Node3D
 		if is_detail_open() and card_id == _detail_id:
 			card = _detail_card
 		else:
@@ -267,7 +268,7 @@ func refresh_collection() -> void:
 		var row_ids: Array = _rows[row]["ids"]
 		var in_row := row_ids.size()
 		var position_in_row := row_ids.find(card_id)
-		var wall_position := Vector3((position_in_row - (in_row - 1) * 0.5) * 1.28, _row_y(row), 0.12)
+		var wall_position := Vector3((position_in_row - (in_row - 1) * 0.5) * 1.28, _row_y(row), 0.12 + PRESENTATION.clearance(card) * CARD_SCALE)
 		if card != _detail_card:
 			card.position = wall_position
 			card.scale = Vector3.ONE * CARD_SCALE
@@ -292,8 +293,7 @@ func refresh_collection() -> void:
 	_summary_label.text = "NOCH KEINE UPGRADES GEFUNDEN" if ids.is_empty() else Localization.format_text("%d UPGRADES", [ids.size()])
 	_update_scrollbar()
 	if is_detail_open():
-		_detail_card.setup(CollectionManager.get_display_card(_detail_id))
-		_detail_card.description_label.skip()
+		PRESENTATION.update(_detail_card, CollectionManager.get_display_card(_detail_id))
 		_disable_card_input(_detail_card)
 		_update_detail_caption()
 
@@ -357,7 +357,7 @@ func _set_scroll_row(row: int) -> void:
 	_hovered_id = ""
 	# Scroll in whole rows so card faces and quantity labels stay inside the frame.
 	for card_id: String in _cards:
-		var card: Card3D = _cards[card_id]
+		var card: Node3D = _cards[card_id]
 		var card_row: int = _card_rows[card_id]
 		var wall_position: Vector3 = _base_positions[card_id]
 		wall_position.y = _row_y(card_row)
@@ -414,7 +414,7 @@ func _card_at(mouse_position: Vector2) -> String:
 	var nearest := INF
 	var selected := ""
 	for card_id: String in _cards:
-		var card: Card3D = _cards[card_id]
+		var card: Node3D = _cards[card_id]
 		if not card.is_visible_in_tree() or camera.is_position_behind(card.global_position):
 			continue
 		var normal := card.global_basis.z.normalized()
@@ -434,13 +434,8 @@ func _card_at(mouse_position: Vector2) -> String:
 	return selected
 
 
-func _create_card(data: Dictionary, parent: Node3D = null) -> Card3D:
-	var card := CARD_SCENE.instantiate() as Card3D
-	(parent if parent != null else self).add_child(card)
-	card.setup(data)
-	card.description_label.skip()
-	_disable_card_input(card)
-	return card
+func _create_card(data: Dictionary, parent: Node3D = null) -> Node3D:
+	return PRESENTATION.create(data, parent if parent != null else self)
 
 
 func _disable_card_input(node: Node) -> void:
@@ -488,7 +483,8 @@ func _detail_target_transform() -> Transform3D:
 
 func _update_detail_caption() -> void:
 	var amount := CollectionManager.get_amount(_detail_id)
-	_detail_caption.text = Localization.format_text("IM BESITZ: %d", [amount])
+	var title := Localization.text(str(_detail_card.card_data.get("name", ""))) + " · " if _detail_card is ITEM else ""
+	_detail_caption.text = title + Localization.format_text("IM BESITZ: %d", [amount])
 
 
 func _build_wall() -> void:

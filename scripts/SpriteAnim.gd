@@ -6,6 +6,8 @@ const EYE_EMISSION_MAPS := {
 	"satanLaught": preload("res://assets/characters/satan/satanLaught_eyes.res"),
 	"satanDeath": preload("res://assets/characters/satan/satanDeath_eyes.res"),
 	"satanPanic": preload("res://assets/characters/satan/satanPanic_eyes.res"),
+	"satanPanic2": preload("res://assets/characters/satan/satanPanic2_eyes.res"),
+	"satanPanic3": preload("res://assets/characters/satan/satanPanic3_eyes.res"),
 	"satanKill": preload("res://assets/characters/satan/satanKill_eyes.res"),
 	"angel": preload("res://assets/characters/angel/angel_eyes.res"),
 	"angelHover": preload("res://assets/characters/angel/angelHover_eyes.res"),

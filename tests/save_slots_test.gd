@@ -185,6 +185,12 @@ func _check_rejected_changes() -> void:
 
 
 func _check_reset_and_legacy_marker() -> void:
+	var notebook_path := SaveSlots.get_save_path(SaveManager.NOTEBOOK_FILE)
+	var other_notebook := SaveSlots.get_slot_directory(2).path_join(SaveManager.NOTEBOOK_FILE)
+	var drawing := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	drawing.fill(Color.BLACK)
+	check(drawing.save_png(notebook_path) == OK and drawing.save_png(other_notebook) == OK, "two profiles have independent notebook files")
+	check(SaveSlots.select_slot(1) == OK, "a valid profile can be selected with its saved notebook image")
 	var other_files := _profile_files([2, 3])
 	var legacy_path := SaveSlots.LEGACY_ROOT.path_join("collection.json")
 	var legacy_existed := FileAccess.file_exists(legacy_path)
@@ -193,7 +199,8 @@ func _check_reset_and_legacy_marker() -> void:
 	check(_write_bytes(legacy_path, JSON.stringify(legacy).to_utf8_buffer()), "fixture supplies a retained legacy collection to detect accidental reimport")
 	check(SaveSlots.reset_slot(1) == OK and SaveSlots.active_slot == 1, "reset targets the selected slot without changing the selection")
 	_check_empty("reset slot one")
-	check(_profile_files([2, 3]) == other_files, "reset leaves every other slot's four files byte-identical")
+	check(not FileAccess.file_exists(notebook_path), "slot reset removes its notebook image")
+	check(_profile_files([2, 3]) == other_files, "reset leaves all files in the other slots byte-identical")
 	check(FileAccess.get_file_as_string(legacy_path) == JSON.stringify(legacy), "reset preserves the retained legacy original")
 	var registry := ConfigFile.new()
 	check(registry.load(SaveSlots.REGISTRY_PATH) == OK and bool(registry.get_value("slots", "legacy_imported", false)), "reset preserves the global one-time migration marker")

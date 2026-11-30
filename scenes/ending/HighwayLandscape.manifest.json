@@ -1,0 +1,68 @@
+{
+  "schema_version": 2,
+  "profile": "terrain_feature",
+  "asset_name": "Night highway",
+  "scene": "res://scenes/ending/HighwayLandscape.scn",
+  "units": "meters",
+  "origin": "Central reservation at the start of the drive",
+  "forward": "Track tangent toward negative Z",
+  "footprint_m": [
+    230,
+    1152
+  ],
+  "height_m": 39,
+  "interaction_sides": [
+    "Drivers approach along the right carriageway"
+  ],
+  "style_references": [
+    "OpeningShaft.tscn for segmented scenery and a finite cinematic path",
+    "Main.tscn for dark environmental silhouettes",
+    "credits.tscn for pixel typography and the ending presentation"
+  ],
+  "terrain": {
+    "height_provider": "Flat road deck at y=0, verges at y=-0.085",
+    "sample_spacing_m": 4,
+    "authoritative_route": "res://scripts/ending/HighwayRoute.gd"
+  },
+  "routes": [
+    {
+      "name": "mercy drive",
+      "start_distance_m": 0,
+      "obstacle_distance_m": 775,
+      "lateral_limits_m": [
+        2.6,
+        9.25
+      ]
+    }
+  ],
+  "collision": {
+    "strategy": "Swept car box against the fallen trunk cylinder; track-local lane limits",
+    "required": true
+  },
+  "budgets": {
+    "mesh_instances": 24,
+    "surfaces": 24,
+    "triangles": 105000,
+    "unique_materials": 2,
+    "lights_in_landscape": 0
+  },
+  "measured": {
+    "landscape_nodes": 25,
+    "landscape_mesh_instances": 24,
+    "landscape_triangles": 98230,
+    "landscape_surfaces": 24,
+    "landscape_materials": 2,
+    "integrated_collision_shapes": 2
+  },
+  "review": {
+    "builder": "res://tools/highway/bake_landscape.tscn",
+    "capture": "res://tools/highway/review.tscn",
+    "integration": "res://tests/finisher_credits_transition_test.tscn",
+    "views": [
+      "cockpit",
+      "approach",
+      "instruments",
+      "log"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "success": false,
+  "exit_code": 0,
+  "signal": null,
+  "timed_out": false,
+  "output_overflow": false,
+  "completion_marker_found": true,
+  "engine_errors": [
+    "ERROR: Condition \"!is_inside_tree()\" is true.\r",
+    "ERROR: Parameter \"data.tree\" is null.\r",
+    "SCRIPT ERROR: Invalid access to property or key 'paused' on a base object of type 'null instance'.\r",
+    "SCRIPT ERROR: Cannot call method 'get_mouse_position' on a null value.\r",
+    "ERROR: Condition \"!is_inside_tree()\" is true.\r",
+    "ERROR: Parameter \"data.tree\" is null.\r",
+    "SCRIPT ERROR: Invalid access to property or key 'paused' on a base object of type 'null instance'.\r",
+    "SCRIPT ERROR: Cannot call method 'get_mouse_position' on a null value.\r"
+  ],
+  "elapsed_ms": 8151,
+  "stdout": "Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org\r\nVulkan 1.4.359 - Forward+ - Using Device #0: AMD - AMD Radeon RX 7600\r\n\r\nCardDatabase geladen: 123 Karten\r\nPASS: the fixture owns the ritual shotgun\r\nPASS: kill: the real cinematic remains locked before leaving\r\nPASS: kill: a real GUI click reaches the credits\r\nPASS: kill: the credits remain unpaused\r\nPASS: kill: Main and its cinematic are disposed\r\nPASS: kill: the ending stays saved\r\nPASS: mercy: the real cinematic remains locked before leaving\r\nPASS: mercy: a real GUI click reaches the credits\r\nPASS: mercy: the credits remain unpaused\r\nPASS: mercy: Main and its cinematic are disposed\r\nPASS: mercy: the ending stays saved\r\nFINISHER_CREDITS_TRANSITION_TESTS: PASS (11 checks)\r\n",
+  "stderr": "ERROR: Condition \"!is_inside_tree()\" is true.\r\n   at: release_focus (scene/gui/control.cpp:2043)\r\nERROR: Parameter \"data.tree\" is null.\r\n   at: get_tree (scene/main/node.h:485)\r\nSCRIPT ERROR: Invalid access to property or key 'paused' on a base object of type 'null instance'.\r\n   at: _can_return (res://scripts/rooms/CryptGate.gd:89)\r\nSCRIPT ERROR: Cannot call method 'get_mouse_position' on a null value.\r\n   at: TurnArrows.is_pointer_over_arrow (res://scripts/ui/TurnArrows.gd:114)\r\nERROR: Condition \"!is_inside_tree()\" is true.\r\n   at: release_focus (scene/gui/control.cpp:2043)\r\nERROR: Parameter \"data.tree\" is null.\r\n   at: get_tree (scene/main/node.h:485)\r\nSCRIPT ERROR: Invalid access to property or key 'paused' on a base object of type 'null instance'.\r\n   at: _can_return (res://scripts/rooms/CryptGate.gd:89)\r\nSCRIPT ERROR: Cannot call method 'get_mouse_position' on a null value.\r\n   at: TurnArrows.is_pointer_over_arrow (res://scripts/ui/TurnArrows.gd:114)\r\nWARNING: ObjectDB instances leaked at exit (run with --verbose for details).\r\n   at: cleanup (core/object/object.cpp:2378)\r\n",
+  "pid": 16184
+}

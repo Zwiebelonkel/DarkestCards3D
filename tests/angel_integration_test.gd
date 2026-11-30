@@ -114,6 +114,8 @@ func _run() -> void:
 	await _capture("dialog")
 	check(dialog._body_label.text == Localization.text(AngelDialogueContent.SENTENCES[selected]), "the visible hub dialog contains exactly its chosen localized sentence")
 	_key(KEY_ESCAPE)
+	check(dialog._closing and not main.pause_menu.visible, "Escape starts the closing swipe while retaining the modal input shield")
+	await settle(0.3)
 	check(not dialog.is_dialog_open() and not main.pause_menu.visible, "Escape closes the angel without also opening Pause")
 	dialog.set_process(true)
 	await settle()
@@ -139,7 +141,7 @@ func _check_inside_and_outside_clicks() -> void:
 	_click(arrow_point)
 	check(dialog.is_dialog_open() and dialog._body_label.visible_characters == -1 and main._active_side == 2, "an outside click on the turn-arrow location reveals the sentence without turning")
 	_click(arrow_point)
-	await settle(0.2)
+	await settle(0.3)
 	check(not dialog.is_dialog_open() and main._active_side == 2, "a second outside click closes without falling through to the underlying turn arrow")
 	check(dialog.open_dialog(), "the collection remains available after outside dismissal")
 	var card: Card3D = screen._base_positions.keys()[0]
@@ -148,14 +150,14 @@ func _check_inside_and_outside_clicks() -> void:
 	_click(point)
 	check(dialog.is_dialog_open() and dialog._body_label.visible_characters == -1 and screen._detail_card == null, "a click over a foreground card reveals the sentence without opening the card")
 	_click(point)
-	await settle()
+	await settle(0.3)
 	check(not dialog.is_dialog_open() and screen._detail_card == null, "dismissing over a card never also opens its detail")
 	check(dialog.open_dialog(), "a new sentence can be read by clicking inside its panel")
 	await get_tree().process_frame
 	_click(dialog._title_label.get_global_rect().get_center())
 	check(dialog.is_dialog_open() and dialog._body_label.visible_characters == -1, "the real dialog title reveals the sentence with one click")
 	_click(dialog._body_label.get_global_rect().get_center())
-	await settle()
+	await settle(0.3)
 	check(not dialog.is_dialog_open() and main._active_side == 2 and screen._detail_card == null, "a following text click closes without triggering the collection behind it")
 	dialog.set_process(true)
 
@@ -163,19 +165,21 @@ func _check_inside_and_outside_clicks() -> void:
 func _check_context_changes() -> void:
 	dialog.open_dialog()
 	main.pause_menu.open()
-	check(not dialog.is_dialog_open() and not dialog.npc_area.input_ray_pickable and not dialog._laugh_audio._laughing, "opening Pause immediately closes the dialog and disables and silences the angel")
+	check(dialog._closing and not dialog.npc_area.input_ray_pickable and not dialog._laugh_audio._laughing, "opening Pause immediately dismisses and disables and silences the angel")
 	main.pause_menu.close()
-	await settle()
+	await settle(0.3)
 	check(dialog.open_dialog(), "unpausing restores the angel context")
 	main._room_transition_active = true
 	main._update_angel_interaction()
-	check(not dialog.is_dialog_open() and not dialog.open_dialog(), "a room-flight context closes and disables the dialog")
+	check(dialog._closing and not dialog.open_dialog(), "a room-flight context dismisses and disables the dialog")
+	await settle(0.3)
 	main._room_transition_active = false
 	main._update_angel_interaction()
 	dialog.open_dialog()
 	main._active_room = 2
 	main._update_angel_interaction()
-	check(not dialog.is_dialog_open() and not dialog.open_dialog(), "the same facing direction in another room cannot retain the hub angel")
+	check(dialog._closing and not dialog.open_dialog(), "the same facing direction in another room dismisses the hub angel")
+	await settle(0.3)
 	main._active_room = 0
 	main._update_angel_interaction()
 	await _turn_to(1)
@@ -183,6 +187,7 @@ func _check_context_changes() -> void:
 	await _turn_to(2)
 	check(dialog.open_dialog(), "returning to the collection restores its original angel interaction")
 	dialog.close_dialog()
+	await settle(0.3)
 
 
 func _turn_to(side: int) -> void:

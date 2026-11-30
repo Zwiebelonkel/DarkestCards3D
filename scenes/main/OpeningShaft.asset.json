@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "profile": "landmark",
+  "asset_name": "Opening shaft",
+  "scene": "res://scenes/main/OpeningShaft.tscn",
+  "units": "meters",
+  "origin": "lower mouth above the hub camera",
+  "forward": "-Y",
+  "footprint_m": [10.6, 10.6],
+  "height_m": 224,
+  "interaction_sides": ["interior"],
+  "style_references": [
+    "JesterEye.tscn: original two-surface mesh, both textures and GLB pivot",
+    "JesterEyeSecretRoom: the iris tracks the viewer along the model's +Z axis",
+    "Main.tscn: hospital room, grain and lens grading at the landing"
+  ],
+  "collision": {"required": false, "strategy": "scripted first-person camera path"},
+  "routes": ["central descent through the open lower mouth to the hub floor"],
+  "budgets": {"nodes": 18, "mesh_instances": 1, "multimesh_instances": 8, "multimesh_elements": 256, "multimesh_invalid_buffers": 0, "multimesh_missing_custom_aabb": 0, "triangles": 95000, "unique_materials": 3, "lights": 0, "particles": 0, "collision_shapes": 0},
+  "measured": {"height_m": 224, "nodes": 14, "mesh_instances": 1, "multimesh_instances": 8, "multimesh_elements": 256, "surfaces": 17, "triangles": 94112, "unique_materials": 3},
+  "review": {"required_views": ["entry", "mid-fall", "lower mouth", "hub impact", "greeting"]}
+}

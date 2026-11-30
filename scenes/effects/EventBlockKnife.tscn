@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/effects/EventBlockKnife.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/environments/props/knife/knife.glb" id="2"]
+[ext_resource type="AudioStream" path="res://assets/sounds/SFX/knifeInTable.mp3" id="3_sound"]
 
 [node name="EventBlockKnife" type="Node3D"]
 position = Vector3(0.10, 0.05, -0.30)
@@ -15,3 +16,7 @@ rotation_degrees = Vector3(8, 10, 0)
 [node name="Model" parent="PinMotion/Orientation" instance=ExtResource("2")]
 position = Vector3(0.020540, 0.000121434, 0.804570039)
 scale = Vector3(0.302075, 0.302075, 0.302075)
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("3_sound")
+bus = &"SFX"

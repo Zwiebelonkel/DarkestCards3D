@@ -1,0 +1,311 @@
+[gd_scene load_steps=30 format=3 uid="uid://b4umvjvlrqxb5"]
+
+[ext_resource type="Shader" uid="uid://bi7eyxhb8mobv" path="res://scenes/ending/bark.gdshader" id="BarkShader"]
+[ext_resource type="PackedScene" uid="uid://b4nckefdu7yac" path="res://scenes/ending/Cockpit.tscn" id="Cockpit"]
+[ext_resource type="PackedScene" path="res://scenes/fx/RetroColorLayer.tscn" id="ColorLayer"]
+[ext_resource type="Script" uid="uid://dsdlcof1g7bgb" path="res://scripts/ending/NightHighway.gd" id="Driving"]
+[ext_resource type="PackedScene" uid="uid://cuy2x3p688fsr" path="res://scenes/ending/HighwayLandscape.scn" id="Forest"]
+[ext_resource type="AudioStream" uid="uid://djtgqglxv7gu0" path="res://assets/sounds/SFX/crateThrow.mp3" id="ImpactSFX"]
+[ext_resource type="PackedScene" path="res://scenes/fx/DirtyLensLayer.tscn" id="LensLayer"]
+[ext_resource type="FontFile" uid="uid://byj0nnjh637o8" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="PixelFont"]
+[ext_resource type="Shader" uid="uid://b8ad6g71nkdr0" path="res://scenes/ending/midnight_sky.gdshader" id="SkyShader"]
+
+[sub_resource type="ShaderMaterial" id="SkyColor"]
+shader = ExtResource("SkyShader")
+
+[sub_resource type="Sky" id="NightSky"]
+sky_material = SubResource("SkyColor")
+
+[sub_resource type="Environment" id="Night"]
+background_mode = 2
+background_energy_multiplier = 0.85
+sky = SubResource("NightSky")
+ambient_light_source = 2
+ambient_light_color = Color(0.113606, 0.149775, 0.20412, 1)
+ambient_light_energy = 0.17
+reflected_light_source = 1
+fog_enabled = true
+fog_light_color = Color(0.214646, 0.210766, 0.216534, 1)
+fog_light_energy = 0.53
+fog_density = 0.0085
+fog_sky_affect = 0.975
+
+[sub_resource type="CylinderShape3D" id="LogHull"]
+height = 10.96
+radius = 0.58
+
+[sub_resource type="ShaderMaterial" id="Bark"]
+render_priority = 0
+shader = ExtResource("BarkShader")
+
+[sub_resource type="CylinderMesh" id="Mesh_Trunk"]
+material = SubResource("Bark")
+top_radius = 0.52
+bottom_radius = 0.63
+height = 11.0
+radial_segments = 10
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="Heartwood"]
+albedo_color = Color(0.74118, 0.57647, 0.39608, 1)
+roughness = 0.85
+
+[sub_resource type="CylinderMesh" id="Mesh_BaseRing0"]
+material = SubResource("Heartwood")
+top_radius = 0.59
+bottom_radius = 0.59
+height = 0.012
+radial_segments = 10
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="GrowthRings"]
+albedo_color = Color(0.54902, 0.39608, 0.26667, 1)
+roughness = 0.85
+
+[sub_resource type="CylinderMesh" id="Mesh_BaseRing1"]
+material = SubResource("GrowthRings")
+top_radius = 0.498
+bottom_radius = 0.498
+height = 0.012
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_BaseRing2"]
+material = SubResource("Heartwood")
+top_radius = 0.406
+bottom_radius = 0.406
+height = 0.012
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_TipRing0"]
+material = SubResource("Heartwood")
+top_radius = 0.48
+bottom_radius = 0.48
+height = 0.012
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_TipRing1"]
+material = SubResource("GrowthRings")
+top_radius = 0.388
+bottom_radius = 0.388
+height = 0.012
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_TipRing2"]
+material = SubResource("Heartwood")
+top_radius = 0.296
+bottom_radius = 0.296
+height = 0.012
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_SplitBough"]
+material = SubResource("Bark")
+top_radius = 0.075
+bottom_radius = 0.19
+height = 1.75
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_Splinter"]
+material = SubResource("Heartwood")
+top_radius = 0.012
+bottom_radius = 0.075
+height = 0.36
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_BrokenLimb"]
+material = SubResource("Bark")
+top_radius = 0.095
+bottom_radius = 0.16
+height = 1.35
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_BranchEnd"]
+material = SubResource("Heartwood")
+top_radius = 0.084
+bottom_radius = 0.093
+height = 0.1
+radial_segments = 10
+rings = 0
+
+[sub_resource type="CylinderMesh" id="Mesh_Fork"]
+material = SubResource("Bark")
+top_radius = 0.05
+bottom_radius = 0.18
+height = 1.24
+radial_segments = 10
+rings = 0
+
+[sub_resource type="BoxShape3D" id="CarHull"]
+size = Vector3(1.75, 1.15, 3.52)
+
+[node name="NightHighway" type="Node3D"]
+script = ExtResource("Driving")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Night")
+
+[node name="Moonlight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.889598, 0.181242, -0.419245, 0.119864, 0.793089, 0.597195, 0.440736, -0.581516, 0.683806, 0, 0, 0)
+light_color = Color(0.52, 0.65, 0.81, 1)
+light_energy = 0.37
+light_cull_mask = 1
+
+[node name="Landscape" parent="." instance=ExtResource("Forest")]
+
+[node name="FallenTree" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="TrunkCollision" type="CollisionShape3D" parent="FallenTree"]
+transform = Transform3D(3.13916e-07, 1, 0, -1, 3.13916e-07, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("LogHull")
+
+[node name="Trunk" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(3.13916e-07, 1, 0, -1, 3.13916e-07, 0, 0, 0, 1, 0, 0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_Trunk")
+
+[node name="BaseRing0" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(3.13916e-07, -1, 0, 1, 3.13916e-07, 0, 0, 0, 1, -5.503, 0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_BaseRing0")
+
+[node name="BaseRing1" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(3.13916e-07, -1, 0, 1, 3.13916e-07, 0, 0, 0, 1, -5.509, 0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_BaseRing1")
+
+[node name="BaseRing2" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(3.13916e-07, -1, 0, 1, 3.13916e-07, 0, 0, 0, 1, -5.515, 0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_BaseRing2")
+
+[node name="TipRing0" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(3.13916e-07, -1, 0, 1, 3.13916e-07, 0, 0, 0, 1, 5.503, 0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_TipRing0")
+
+[node name="TipRing1" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(3.13916e-07, -1, 0, 1, 3.13916e-07, 0, 0, 0, 1, 5.509, 0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_TipRing1")
+
+[node name="TipRing2" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(3.13916e-07, -1, 0, 1, 3.13916e-07, 0, 0, 0, 1, 5.515, 0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_TipRing2")
+
+[node name="SplitBough" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(0.758362, 0.651834, 0, -0.569202, 0.662226, 0.487304, 0.317641, -0.369553, 0.873232, -2.7, 1.05, -0.2)
+cast_shadow = 0
+mesh = SubResource("Mesh_SplitBough")
+
+[node name="Splinter" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(0.758362, 0.651834, 0, -0.569202, 0.662226, 0.487304, 0.317641, -0.369553, 0.873232, -2.15, 1.69, -0.57)
+cast_shadow = 0
+mesh = SubResource("Mesh_Splinter")
+
+[node name="BrokenLimb" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(0.589788, -0.807558, 0, 0.782453, 0.571453, -0.247404, 0.199793, 0.145916, 0.968912, 1.46, 0.96, 0.14)
+cast_shadow = 0
+mesh = SubResource("Mesh_BrokenLimb")
+
+[node name="BranchEnd" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(0.589788, -0.807558, 0, 0.782453, 0.571453, -0.247404, 0.199793, 0.145916, 0.968912, 0.95, 1.33, 0.25)
+cast_shadow = 0
+mesh = SubResource("Mesh_BranchEnd")
+
+[node name="Fork" type="MeshInstance3D" parent="FallenTree"]
+transform = Transform3D(0.971468, 0.234396, 0.0361754, -0.117419, 0.342806, 0.932039, 0.206065, -0.909694, 0.360547, 3.8, 0.7, -0.56)
+cast_shadow = 0
+mesh = SubResource("Mesh_Fork")
+
+[node name="Car" type="CharacterBody3D" parent="."]
+collision_layer = 0
+
+[node name="Collision" type="CollisionShape3D" parent="Car"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.69, -0.48)
+shape = SubResource("CarHull")
+
+[node name="Cockpit" parent="Car" instance=ExtResource("Cockpit")]
+
+[node name="Eyes" type="Camera3D" parent="Car"]
+transform = Transform3D(1, 0, 0, 0, 0.993956, 0.109778, 0, -0.109778, 0.993956, -0.38, 1.4, 0.48)
+current = true
+fov = 60.8
+near = 0.035
+far = 230.0
+
+[node name="CanvasLayer" parent="Car/Eyes" instance=ExtResource("LensLayer")]
+
+[node name="CanvasLayer2" parent="Car/Eyes" instance=ExtResource("ColorLayer")]
+
+[node name="LeftHeadlight" type="SpotLight3D" parent="Car"]
+transform = Transform3D(0.99875, -0.00364524, 0.0498461, 0, 0.997337, 0.0729352, -0.0499792, -0.072844, 0.99609, -0.74, 0.7, -2.35)
+light_color = Color(1, 0.89, 0.7, 1)
+light_energy = 5.5
+light_cull_mask = 1
+spot_range = 82.0
+spot_attenuation = 0.75
+spot_angle = 27.0
+spot_angle_attenuation = 1.3
+
+[node name="RightHeadlight" type="SpotLight3D" parent="Car"]
+transform = Transform3D(0.99875, 0.00364524, -0.0498461, 0, 0.997337, 0.0729352, 0.0499792, -0.072844, 0.99609, 0.74, 0.7, -2.35)
+light_color = Color(1, 0.89, 0.7, 1)
+light_energy = 5.5
+light_cull_mask = 1
+spot_range = 82.0
+spot_attenuation = 0.75
+spot_angle = 27.0
+spot_angle_attenuation = 1.3
+
+[node name="Engine" type="AudioStreamPlayer" parent="."]
+autoplay = true
+bus = &"SFX"
+
+[node name="Intake" type="AudioStreamPlayer" parent="."]
+autoplay = true
+bus = &"SFX"
+
+[node name="RoadNoise" type="AudioStreamPlayer" parent="."]
+autoplay = true
+bus = &"SFX"
+
+[node name="Impact" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("ImpactSFX")
+pitch_scale = 0.63
+bus = &"SFX"
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="Controls" type="Label" parent="Overlay"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -48.0
+offset_bottom = -16.0
+theme_override_colors/font_color = Color(0.9, 0.85, 0.73, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("PixelFont")
+theme_override_font_sizes/font_size = 18
+vertical_alignment = 1
+
+[node name="Transition" type="CanvasLayer" parent="."]
+layer = 130
+
+[node name="Veil" type="ColorRect" parent="Transition"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

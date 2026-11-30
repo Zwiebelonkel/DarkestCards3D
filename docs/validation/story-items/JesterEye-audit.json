@@ -1,0 +1,36 @@
+{
+  "failures": [],
+  "manifest": "res://scenes/props/story_items/JesterEye.asset.json",
+  "metrics": {
+    "bounds": {
+      "position": [
+        -0.360043704509735,
+        -0.369302898645401,
+        -0.375
+      ],
+      "size": [
+        0.72008740901947,
+        0.738605737686157,
+        0.75
+      ]
+    },
+    "collision_shapes": 0,
+    "collision_triangles": 0,
+    "concave_collision_shapes": 0,
+    "lights": 0,
+    "mesh_instances": 1,
+    "multimesh_buffer_floats": 0,
+    "multimesh_elements": 0,
+    "multimesh_instances": 0,
+    "multimesh_invalid_buffers": 0,
+    "multimesh_missing_custom_aabb": 0,
+    "nodes": 3,
+    "nonuniform_scales": 0,
+    "particles": 0,
+    "surfaces": 2,
+    "triangles": 224,
+    "unique_materials": 2
+  },
+  "passed": true,
+  "target": "res://scenes/props/story_items/JesterEye.tscn"
+}

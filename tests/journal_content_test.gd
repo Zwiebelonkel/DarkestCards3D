@@ -30,7 +30,7 @@ func _run() -> void:
 	seed(442971)
 	var chapters := CONTENT.build_chapters()
 	check(randi() == next_random, "opening the journal does not change shared card or battle randomness")
-	check(chapters.map(func(chapter: Dictionary) -> String: return str(chapter["id"])) == ["cards", "special_cards", "event_cards", "effects", "mechanics", "profile", "collection"], "all seven chapters use the agreed stable order and IDs")
+	check(chapters.map(func(chapter: Dictionary) -> String: return str(chapter["id"])) == ["cards", "special_cards", "event_cards", "effects", "mechanics", "profile", "collection", "notebook", "leaderboards"], "journal tabs use stable order and IDs")
 	check(_chapter_entries(chapters, "profile").map(func(entry: Dictionary) -> String: return str(entry["id"])) == ["profile:overview", "profile:deck", "profile:collection"], "profile has three stable, separate subjects")
 	check(_find(chapters, "cards").get("title") == Localization.text("KAMPFKARTEN") and _find(chapters, "special_cards").get("title") == Localization.text("SONDERKARTEN") and _find(chapters, "event_cards").get("title") == Localization.text("EVENT-KARTEN"), "combat, special and event chapters have separate localized titles")
 	check(CollectionManager.collection == collection_before and CardUpgradeManager.upgrades == upgrades_before and DeckManager.battle_deck == deck_before and DeckManager.deck_instance_ids == deck_ids_before and GameCurrency.get_coin_cents() == coins_before, "catalog building never changes collection, upgrades, deck bindings or money")
@@ -40,7 +40,8 @@ func _run() -> void:
 	for chapter: Dictionary in chapters:
 		var seen := {}
 		var entries: Array = chapter["entries"]
-		check(not entries.is_empty() and not str(chapter["title"]).is_empty(), "chapter has a title and content: " + str(chapter["id"]))
+		var has_custom_spread := str(chapter["id"]) in ["notebook", "leaderboards"]
+		check(entries.is_empty() == has_custom_spread and not str(chapter["title"]).is_empty(), "chapter has its title and expected entries: " + str(chapter["id"]))
 		for entry: Dictionary in entries:
 			entry_count += 1
 			var id := str(entry.get("id", ""))
@@ -58,7 +59,8 @@ func _run() -> void:
 		var preview := _find(collection_entries, "collection:" + str(source["id"]))
 		check(not preview.is_empty() and preview.get("card_data", {}) == source["card_data"], "collection includes authored card data for " + str(source["id"]))
 	check(card_entries.size() + special_entries.size() == cards_before.size() and event_entries.size() == EventDeck.definitions().size(), "collectibles and every event definition appear in their separate chapters without ownership filtering")
-	check(special_entries.size() == 29, "all 29 current special cards appear in the separate special chapter")
+	var authored_specials := cards_before.filter(func(card: Dictionary): return str(card.get("category", "")).to_lower() == "special")
+	check(special_entries.size() == authored_specials.size(), "all authored special cards appear in the separate special chapter")
 	check(not _find(event_entries, "event:piss_event").is_empty() and not _find(card_entries, "card:piss").is_empty(), "legendary Piss and the collectible Piss Bucket have separate journal pages")
 	for card: Dictionary in cards_before:
 		var is_special := str(card.get("category", "combat")).to_lower() == "special"

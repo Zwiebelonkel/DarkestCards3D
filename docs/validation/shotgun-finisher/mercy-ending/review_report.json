@@ -1,0 +1,105 @@
+{
+  "reviewed_utc": "2026-11-19T21:55:56.681351+00:00",
+  "result": "PASS",
+  "engine": "Godot 4.4.1",
+  "audio": "Dummy",
+  "finisher_checks": 155,
+  "greeting_checks": 42,
+  "steam_personas": "Test double; live Steam and exports not tested",
+  "new_player_scene_mtime_utc": "2026-11-19T21:49:01.065891+00:00",
+  "shotgun_controller_mtime_utc": "2026-11-19T21:50:14.730362+00:00",
+  "captures": [
+    {
+      "file": "intro-line-0.png",
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-19T21:53:11.872018+00:00",
+      "mean_luminance": 0.1647,
+      "reviewed_at_native_resolution": true
+    },
+    {
+      "file": "intro-line-4.png",
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-19T21:53:13.200202+00:00",
+      "mean_luminance": 0.1651,
+      "reviewed_at_native_resolution": true
+    },
+    {
+      "file": "intro-without-steam.png",
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-19T21:53:29.183070+00:00",
+      "mean_luminance": 0.1618,
+      "reviewed_at_native_resolution": true
+    },
+    {
+      "file": "new-player-rising.png",
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-19T21:53:10.547775+00:00",
+      "mean_luminance": 0.184,
+      "reviewed_at_native_resolution": true
+    },
+    {
+      "file": "empty-seat-pause.png",
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-19T21:53:09.598039+00:00",
+      "mean_luminance": 0.183,
+      "reviewed_at_native_resolution": true
+    },
+    {
+      "file": "mercy-choice.png",
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-19T21:53:05.942993+00:00",
+      "mean_luminance": 0.1056,
+      "reviewed_at_native_resolution": true
+    },
+    {
+      "file": "mercy-ending.png",
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-19T21:53:19.844399+00:00",
+      "mean_luminance": 0.9855,
+      "reviewed_at_native_resolution": true
+    },
+    {
+      "file": "left-punch.png",
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-19T21:53:03.794706+00:00",
+      "mean_luminance": 0.1045,
+      "reviewed_at_native_resolution": true
+    }
+  ],
+  "visual_acceptance": [
+    "Two readable choices in the existing NPC panel.",
+    "Empty seat after the upright camera has stopped, before the actor rises.",
+    "Table depth hides the lower body while rising.",
+    "Face 1 has white eyes and a dark silhouette with no costume.",
+    "Full five-line intro remains readable; Steam and Du speaker labels verified.",
+    "Cumulative blood border is weak on hit 1 and strong by the mercy decision.",
+    "White ending has RGB 255 at all four image corners."
+  ],
+  "routing": "Both saved branches reached the actual credits scene and started its ending music.",
+  "cleanup": "Reset during the final dialogue and fall both passed; all actor, dialogue, border and camera impulse state is retired.",
+  "known_fixture_warning": "ObjectDB teardown warning remains; final finisher run has no engine errors. Greeting rollback scenario deliberately emits one save failure."
+}

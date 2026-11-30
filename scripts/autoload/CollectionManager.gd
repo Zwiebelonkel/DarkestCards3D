@@ -11,6 +11,8 @@ const USB_SECRET_CARD_ID := "usb_stick"
 const CIGARETTES_SECRET_CARD_ID := "cigarettes"
 const MOEWENMILCH_SECRET_CARD_ID := "moewenmilch"
 const DMAN_SECRET_CARD_ID := "dman"
+const BASEMENT_KEY_ID := "basement_key"
+const BASEMENT_TERMINAL_CODE := "basementAdminPleaseChange"
 const PUMP_REWARD_CARD_ID := "toilet_paper"
 const PRISONER_REWARD_CARD_ID := "holy_water"
 const BOILER_REWARD_CARD_ID := "jester_eye"
@@ -18,7 +20,7 @@ const JESTER_STORY_REWARD_CARD_ID := "crucifix"
 const GRAVE_REWARD_CARD_ID := "silver_bullet"
 const GRAVE_SOLUTION: Array[String] = ["pablo", "trinity", "stuart", "hannah"]
 const RITUAL_CARD_IDS: Array[String] = ["holy_water", "crucifix", "silver_bullet"]
-const BOILER_SOLUTION: Array[float] = [3.4, 5.1, 5.8, 1.8]
+const BOILER_SOLUTION: Array[float] = [3.4, 5.1, 5.8, 1.3]
 const PUMP_SOLUTION: Array[bool] = [true, false, false, true, false]
 const PROP_SECRET_CARD_IDS: Array[String] = [USB_SECRET_CARD_ID, CIGARETTES_SECRET_CARD_ID, MOEWENMILCH_SECRET_CARD_ID]
 const PROP_SECRET_THROW_REQUIREMENTS := {"usb_stick": 50, "cigarettes": 80, "moewenmilch": 150}
@@ -252,6 +254,24 @@ func claim_vault_ritual_shotgun() -> bool:
 	return _save_vault_ritual(state)
 
 
+func mark_story_finisher_completed(ending: String = "kill") -> bool:
+	if ending not in ["kill", "mercy"] or GameCurrency.is_training_session() or not get_vault_ritual_state().shotgun_collected:
+		return false
+	if str(collection.get("metadata", {}).get("story_ending", "")) == ending:
+		return true
+	var snapshot := collection.duplicate(true)
+	if not snapshot.get("metadata") is Dictionary:
+		snapshot["metadata"] = {}
+	if ending == "kill":
+		snapshot.metadata["satan_finished"] = true
+	snapshot.metadata["story_ending"] = ending
+	if not _save_collection_snapshot(snapshot, ".story-ending.tmp"):
+		return false
+	collection = snapshot
+	collection_changed.emit(Array([], TYPE_STRING, &"", null))
+	return true
+
+
 func _save_vault_ritual(state: Dictionary, changed_id: String = "") -> bool:
 	var snapshot := collection.duplicate(true)
 	if not snapshot.get("metadata") is Dictionary:
@@ -283,14 +303,19 @@ func _claim_story_item_return_dialogue(card_id: String, seen_flag: String) -> bo
 
 
 func redeem_wall_secret(text: String) -> Dictionary:
-	var card_id := DMAN_SECRET_CARD_ID
-	if text.strip_edges().to_lower() != "dman" or has_discovered_card(card_id) or not can_obtain_card(card_id):
+	var command := text.strip_edges()
+	var card_id := ""
+	if command == BASEMENT_TERMINAL_CODE:
+		card_id = BASEMENT_KEY_ID
+	elif command.to_lower() == "dman":
+		card_id = DMAN_SECRET_CARD_ID
+	if card_id.is_empty() or GameCurrency.is_training_session() or has_discovered_card(card_id) or not can_obtain_card(card_id):
 		return {}
 	if not collection.get("cards") is Dictionary or not collection.get("instances") is Array:
 		return {}
 	var next_collection := collection.duplicate(true)
 	_seed_card_discoveries(next_collection)
-	# No rolled combat effects: this discovery grants the authored 20/20 card.
+	# Secret codes grant the authored card without rolled combat effects.
 	var instance := CardData.create_instance(card_id)
 	next_collection["instances"].append(instance.duplicate(true))
 	next_collection["cards"][card_id] = int(next_collection["cards"].get(card_id, 0)) + 1

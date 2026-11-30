@@ -1,0 +1,135 @@
+{
+	"audio_driver": "Dummy",
+	"captures": [
+		"res://test-user/shotgun-presentation/raise.png",
+		"res://test-user/shotgun-presentation/idle.png",
+		"res://test-user/shotgun-presentation/mouse-limit.png",
+		"res://test-user/shotgun-presentation/shot-000ms.png",
+		"res://test-user/shotgun-presentation/shot-063ms.png",
+		"res://test-user/shotgun-presentation/shot-120ms.png",
+		"res://test-user/shotgun-presentation/shot-178ms.png",
+		"res://test-user/shotgun-presentation/shot-236ms.png",
+		"res://test-user/shotgun-presentation/shot-298ms.png",
+		"res://test-user/shotgun-presentation/shot-361ms.png",
+		"res://test-user/shotgun-presentation/shot-413ms.png",
+		"res://test-user/shotgun-presentation/aim-4by3.png"
+	],
+	"checks": 35,
+	"failures": 0,
+	"motion_samples": [
+		{
+			"barrel_up": 0.00212718709371984,
+			"position": "Vector3(0.159349, -0.285649, -0.851781)",
+			"time": 0.0,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.00212718709371984,
+			"position": "Vector3(0.159349, -0.285649, -0.851781)",
+			"time": 0.062625,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.212187603116035,
+			"position": "Vector3(0.167286, -0.259193, -0.7658)",
+			"time": 0.120344,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.31650584936142,
+			"position": "Vector3(0.171349, -0.245649, -0.721781)",
+			"time": 0.177796,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.493092954158783,
+			"position": "Vector3(0.179562, -0.134196, -0.683652)",
+			"time": 0.23613,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.831792771816254,
+			"position": "Vector3(0.199385, 0.134902, -0.591337)",
+			"time": 0.298284,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.870507121086121,
+			"position": "Vector3(0.204934, 0.220216, -0.52267)",
+			"time": 0.361392,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.948472440242767,
+			"position": "Vector3(0.219375, 0.442251, -0.343959)",
+			"time": 0.412905,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.999134242534637,
+			"position": "Vector3(0.2455, 0.843914, -0.0206689)",
+			"time": 0.464755,
+			"visible": true
+		},
+		{
+			"barrel_up": 0.893120110034943,
+			"position": "Vector3(0.278294, 1.34812, 0.385156)",
+			"time": 0.468101,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.481408,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.498141,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.514765,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.531422,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.548078,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.564758,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.581409,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.598071,
+			"visible": false
+		},
+		{
+			"barrel_up": 0.886710226535797,
+			"position": "Vector3(0.279349, 1.36435, 0.398219)",
+			"time": 0.614749,
+			"visible": false
+		}
+	]
+}

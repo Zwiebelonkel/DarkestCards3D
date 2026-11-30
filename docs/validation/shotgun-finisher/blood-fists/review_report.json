@@ -1,0 +1,19 @@
+{
+	"audio": "Dummy",
+	"captures": [
+		"res://test-user/finisher/choice.png",
+		"res://test-user/finisher/shotgun-raised.png",
+		"res://test-user/finisher/falling.png",
+		"res://test-user/finisher/camera-circling.png",
+		"res://test-user/finisher/fists-idle.png",
+		"res://test-user/finisher/blood-growing-idle.png",
+		"res://test-user/finisher/flat-side.png",
+		"res://test-user/finisher/left-punch.png",
+		"res://test-user/finisher/right-punch.png",
+		"res://test-user/finisher/blood-burst-visible.png",
+		"res://test-user/finisher/kill.png",
+		"res://test-user/finisher/ending.png"
+	],
+	"checks": 92,
+	"failures": 0
+}

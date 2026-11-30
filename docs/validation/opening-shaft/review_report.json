@@ -1,0 +1,154 @@
+{
+  "engine": "Godot 4.4.1 Forward+",
+  "gpu": "AMD Radeon RX 7600",
+  "scene": "res://scenes/main/OpeningShaft.tscn",
+  "scene_modified_utc": "2026-11-27T19:01:21.859853+00:00",
+  "camera": "live player camera in the hub",
+  "captures": {
+    "shaft-entry": {
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-27T19:11:53.446293+00:00",
+      "mean_luminance_8bit": 40.57,
+      "range_8bit": [
+        0,
+        226
+      ]
+    },
+    "shaft-fall": {
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-27T19:11:53.523475+00:00",
+      "mean_luminance_8bit": 38.606,
+      "range_8bit": [
+        0,
+        195
+      ]
+    },
+    "impact": {
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-27T19:05:16.266755+00:00",
+      "mean_luminance_8bit": 0.0171,
+      "range_8bit": [
+        0,
+        75
+      ]
+    },
+    "eyes": {
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-27T19:05:17.014389+00:00",
+      "mean_luminance_8bit": 4.2105,
+      "range_8bit": [
+        0,
+        76
+      ]
+    },
+    "hello": {
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-27T19:05:17.732186+00:00",
+      "mean_luminance_8bit": 0.6951,
+      "range_8bit": [
+        0,
+        250
+      ]
+    },
+    "lower_mouth": {
+      "size": [
+        1280,
+        720
+      ],
+      "captured_utc": "2026-11-27T19:11:53.688472+00:00",
+      "mean_luminance_8bit": 19.4713,
+      "range_8bit": [
+        0,
+        178
+      ]
+    }
+  },
+  "preview": "Schachtintro.webp",
+  "preview_has_audio": false,
+  "structure": {
+    "bounds": {
+      "position": [
+        -5.09999990463257,
+        0.0,
+        -5.09999990463257
+      ],
+      "size": [
+        10.1999998092651,
+        224.0,
+        10.2000007629395
+      ]
+    },
+    "collision_shapes": 0,
+    "collision_triangles": 0,
+    "concave_collision_shapes": 0,
+    "lights": 0,
+    "mesh_instances": 1,
+    "multimesh_buffer_floats": 4096,
+    "multimesh_elements": 256,
+    "multimesh_instances": 8,
+    "multimesh_invalid_buffers": 0,
+    "multimesh_missing_custom_aabb": 0,
+    "nodes": 14,
+    "nonuniform_scales": 0,
+    "particles": 0,
+    "surfaces": 17,
+    "triangles": 94112,
+    "unique_materials": 3
+  },
+  "performance": {
+    "viewport": [
+      1280,
+      720
+    ],
+    "frame_limit": 60,
+    "sample_frames_per_view": 60,
+    "warmup_frames": 20,
+    "views": {
+      "high": {
+        "mean_ms": 16.41,
+        "p95_ms": 17.094,
+        "draw_calls": 18
+      },
+      "mid_fall": {
+        "mean_ms": 16.4,
+        "p95_ms": 17.1,
+        "draw_calls": 10
+      },
+      "normal_hub": {
+        "mean_ms": 16.45,
+        "p95_ms": 18.361,
+        "draw_calls": 65
+      }
+    }
+  },
+  "tunnel_blur": {
+    "checked_viewports_px": [
+      [
+        1280,
+        720
+      ],
+      [
+        960,
+        720
+      ]
+    ],
+    "source": "5-pixel checkerboard through the shaft canvas",
+    "centre_patch": "30 x 30 pixels identical to the unblurred input at maximum fall speed",
+    "periphery": "fine detail blurred at the left, right, top and bottom at entry and at maximum fall speed"
+  }
+}

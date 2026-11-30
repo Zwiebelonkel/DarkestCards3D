@@ -1,0 +1,36 @@
+{
+  "failures": [],
+  "manifest": "res://scenes/props/story_items/HolyWater.asset.json",
+  "metrics": {
+    "bounds": {
+      "position": [
+        -0.330088168382645,
+        -0.314725697040558,
+        -0.375000298023224
+      ],
+      "size": [
+        0.660176336765289,
+        0.62945169210434,
+        0.750000834465027
+      ]
+    },
+    "collision_shapes": 0,
+    "collision_triangles": 0,
+    "concave_collision_shapes": 0,
+    "lights": 0,
+    "mesh_instances": 1,
+    "multimesh_buffer_floats": 0,
+    "multimesh_elements": 0,
+    "multimesh_instances": 0,
+    "multimesh_invalid_buffers": 0,
+    "multimesh_missing_custom_aabb": 0,
+    "nodes": 3,
+    "nonuniform_scales": 0,
+    "particles": 0,
+    "surfaces": 2,
+    "triangles": 94,
+    "unique_materials": 2
+  },
+  "passed": true,
+  "target": "res://scenes/props/story_items/HolyWater.tscn"
+}

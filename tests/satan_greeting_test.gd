@@ -73,6 +73,42 @@ func _run() -> void:
 		return
 	var pose: Transform3D = greeting._camera_pose
 	var mask: int = greeting._camera_mask
+	var fall = greeting._fall
+	check(is_instance_valid(fall) and fall._canvas.visible and greeting._body == null, "fresh slot starts inside the shaft before the dialogue exists")
+	if not is_instance_valid(fall):
+		_finish()
+		return
+	var entry := main.main_camera.global_transform
+	var source_eye := preload("res://scenes/props/story_items/JesterEye.tscn").instantiate()
+	var source_sphere := source_eye.get_node("Model/Sphere") as MeshInstance3D
+	var eyes: MultiMesh = fall.get_node("Eyes1").multimesh
+	check(eyes.mesh.get_faces() == source_sphere.mesh.get_faces(), "shaft eyes have the original Jester Eye geometry")
+	for surface in source_sphere.mesh.get_surface_count():
+		var original := source_sphere.get_active_material(surface) as StandardMaterial3D
+		check(eyes.mesh.surface_get_material(surface).get_shader_parameter("eye_texture") == original.albedo_texture, "shaft eye surface %d uses its original texture" % surface)
+	source_eye.free()
+	var hues := {}
+	for i in eyes.instance_count:
+		# Read the serialized buffer, including on the headless renderer.
+		hues[eyes.buffer[i * 16 + 12]] = true
+	check(hues.size() == eyes.instance_count and fall.get_node("Eyes1").get_instance_shader_parameter("palette_offset") != fall.get_node("Eyes2").get_instance_shader_parameter("palette_offset"), "each eye has a separate hue and each band gets its own random offset")
+	check(entry.origin.y > pose.origin.y + 200.0 and (-entry.basis.z).dot(Vector3.DOWN) > 0.95, "the player starts over 200 metres up looking down")
+	check(main.main_camera.cull_mask == (fall.SHAFT_LAYER | greeting.EYES_LAYER) and not main._can_turn() and main.pause_menu._cinematic_locked, "shaft owns the initial camera and hub input")
+	check(greeting._light_visibility.keys().all(func(light): return not light.visible), "the hub lights are off from the first frame of the fall")
+	_key(KEY_SPACE)
+	_key(KEY_ESCAPE)
+	await _capture("shaft-entry")
+	await settle(2.4)
+	check(main.main_camera.global_position.y < entry.origin.y - 22.0 and entry.basis.x.dot(main.main_camera.global_basis.x) < 0.6, "camera descends and rotates inside the shaft")
+	check(greeting._body == null and not main.pause_menu.visible and not GameCurrency.opening_fall_landed, "falling input cannot start dialogue, open pause or consume the landing")
+	await _capture("shaft-fall")
+	await fall.landed
+	check(main.main_camera.global_position.distance_to(pose.origin) < 3.0 and not GameCurrency.greeting_completed and GameCurrency.opening_fall_landed, "impact occurs at the hub player position and records only the landing")
+	check(main.main_camera.cull_mask == greeting.EYES_LAYER and main.main_camera.environment.background_color == Color.BLACK and greeting._light_visibility.keys().all(func(light): return not light.visible), "the hub, signs and shaft are already dark on the impact frame")
+	check(fall.get_node("Impact").playing and greeting._body == null, "the impact is heard before the opening line")
+	await _capture("impact")
+	await fall.finished
+	check(greeting._fall == null and is_equal_approx(main.main_camera.fov, main._hub_camera_base_fov), "the fall releases its shader, lens angle and camera to the existing dialogue")
 	var intro_environment := main.main_camera.environment
 	var scene_environment := main.main_camera.get_world_3d().environment
 	check(intro_environment != scene_environment and intro_environment.glow_enabled == scene_environment.glow_enabled and is_equal_approx(intro_environment.glow_intensity, scene_environment.glow_intensity), "intro preserves the scene's eye glow in its own dark environment")
@@ -133,14 +169,15 @@ func _run() -> void:
 	check(not main._greeting_active and main.music.playing and not main.has_node("GreetingScare"), "returning to the same slot starts normal music without replaying the greeting or scare")
 	main.queue_free()
 	await settle()
-	check(SaveSlots.select_slot(2) == OK and not GameCurrency.greeting_completed, "a second save slot has its own unseen greeting")
-	check(SaveSlots.select_slot(1) == OK and GameCurrency.greeting_completed, "switching back preserves the first slot's completion")
+	check(SaveSlots.select_slot(2) == OK and not GameCurrency.opening_fall_landed and not GameCurrency.greeting_completed, "a second save slot has its own fall and greeting")
+	check(SaveSlots.select_slot(1) == OK and GameCurrency.opening_fall_landed and GameCurrency.greeting_completed, "switching back preserves the first slot's landing and greeting")
 	GameCurrency.clear_profile_state()
 	NetworkManager.test_persona_name = "Luca [b]42%[/b]"
 	main = _new_main(true)
 	check(not main.main_camera.get_node("CanvasLayer").visible and main.main_camera.get_node("CanvasLayer2").visible, "an intentionally disabled lens stays disabled while the active screen filter stays visible")
 	check(main._greeting_active, "a reset or fresh profile starts its own greeting")
 	greeting = main._greeting
+	await greeting._fall.finished
 	greeting._hold_remaining = 0.0
 	await settle()
 	check(greeting._body.text == "Hallo, Luca [b]42%[/b]." and not greeting._body.bbcode_enabled, "Steam name is inserted literally without markup or format interpretation")
@@ -148,9 +185,11 @@ func _run() -> void:
 	main.queue_free()
 	await settle()
 	check(not GameCurrency.greeting_completed, "destroying an unfinished greeting never marks it complete")
+	GameCurrency.reload_profile()
 	# Natural timing also finishes without any input, using short test timings.
 	main = _new_main()
 	greeting = main._greeting
+	check(GameCurrency.opening_fall_landed and greeting._fall == null and greeting._body != null, "reloading after impact resumes the dialogue directly")
 	greeting.characters_per_second = 10000.0
 	greeting.sentence_hold = 0.01
 	greeting._camera_tween.set_speed_scale(20.0)
@@ -171,6 +210,7 @@ func _run() -> void:
 	NetworkManager.current_lobby_id = 123
 	NetworkManager.lobby_state_changed.emit()
 	check(not main._greeting_active and not GameCurrency.greeting_completed and not main.pause_menu._cinematic_locked and main.music.playing and not main.has_node("GreetingScare"), "an incoming Steam lobby restores music without playing the scare or marking the intro seen")
+	check(not GameCurrency.opening_fall_landed and main.main_camera.transform.is_equal_approx(main._hub_camera_base_transform) and is_equal_approx(main.main_camera.fov, main._hub_camera_base_fov), "interrupting the descent restores the hub camera and leaves the fall pending")
 	main.queue_free()
 	await settle()
 	NetworkManager.current_lobby_id = 0
@@ -178,12 +218,18 @@ func _run() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(GameCurrency.save_path)
 	cfg.erase_section("intro")
+	cfg.set_value("intro", "greeting_completed", false)
 	cfg.save(GameCurrency.save_path)
 	GameCurrency.reload_profile()
-	check(GameCurrency.greeting_completed, "pre-existing saves migrate as already greeted")
+	check(GameCurrency.opening_fall_landed and not GameCurrency.greeting_completed, "old slots with a pending dialogue keep their place")
+	cfg.erase_section("intro")
+	cfg.save(GameCurrency.save_path)
+	GameCurrency.reload_profile()
+	check(GameCurrency.greeting_completed and GameCurrency.opening_fall_landed, "pre-existing saves migrate as already landed and greeted")
 	GameCurrency.clear_profile_state()
 	var original_path := GameCurrency.save_path
 	GameCurrency.save_path = "res://test-user/missing-folder/currency.cfg"
+	check(not GameCurrency.complete_opening_fall() and not GameCurrency.opening_fall_landed, "failed persistence rolls back the landing flag")
 	check(not GameCurrency.complete_greeting() and not GameCurrency.greeting_completed, "failed persistence rolls back the greeting flag")
 	GameCurrency.save_path = original_path
 	_finish()

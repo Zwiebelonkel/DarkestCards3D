@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environments/props/eye/eye.glb" id="model"]
+[ext_resource type="Material" path="res://scenes/props/story_items/JesterEye_material_0.tres" id="material_0"]
+[ext_resource type="Material" path="res://scenes/props/story_items/JesterEye_material_1.tres" id="material_1"]
+
+[node name="JesterEye" type="Node3D"]
+metadata/display_bounds = AABB(-0.360044, -0.369303, -0.375, 0.720087, 0.738606, 0.75)
+metadata/source_model = "res://assets/environments/props/eye/eye.glb"
+
+[node name="Model" parent="." instance=ExtResource("model")]
+transform = Transform3D(0.375, 0, 0, 0, 0.375, 0, 0, 0, 0.375, 0, -2.23517e-08, 0)
+
+[node name="Sphere" parent="Model" index="0"]
+surface_material_override/0 = ExtResource("material_0")
+surface_material_override/1 = ExtResource("material_1")
+
+[editable path="Model"]

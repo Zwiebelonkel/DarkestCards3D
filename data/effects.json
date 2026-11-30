@@ -1,4 +1,7 @@
 [
+  {"type":"eternal_rage","name":"Eternal Rage","rarity":"epic","description":"On a kill, splits excess damage between the victim's living direct neighbors. Further kills pass on their excess. Armor, shields and survival effects still apply."},
+  {"type":"sauna","name":"Sauna Infusion","rarity":"epic","description":"At the start of your turn, heals all living allies, including itself, by half the combat cards remaining in your deck, rounded down. Healing is capped at maximum HP."},
+  {"type":"insurance","name":"Insurance","rarity":"rare","description":"On death, awards its owner one Soul Coin per damaging hit received in this battle, including the lethal hit. Blocked hits, poison ticks and self-sacrifice do not count."},
   {"type":"armor","name":"Armor 25%","rarity":"common","value":0.25,"description":"Reduziert eingehenden Schaden um 25 %."},
   {"type":"armor","name":"Armor 50%","rarity":"rare","value":0.5,"description":"Reduziert eingehenden Schaden um 50 %."},
   {"type":"armor","name":"Armor 75%","rarity":"legendary","value":0.75,"description":"Reduziert eingehenden Schaden um 75 %."},

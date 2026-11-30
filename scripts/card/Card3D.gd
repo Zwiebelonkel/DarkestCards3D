@@ -59,6 +59,16 @@ var _grave_return_available: bool = false
 var _skip_next_attack: bool = false
 var _curse_penalty: int = 0
 var eternal_suffering_damage: int = 0
+var shiny_survived_rounds := 0
+var shiny_survived_turns := 0 # Partial round: two completed turns make one round.
+var shiny_boost_sequence := 0
+var shiny_last_boost := 0
+var shiny_source_id := ""
+var shiny_bonus_sources: Dictionary = {}
+var shiny_display_bonus := 0
+var shiny_stat_gain := 0 # Exclude earned Shiny gains from the ordinary stat text.
+var insurance_hits := 0
+var combat_context := false # Local presentation only; collection previews stay false.
 var _combat_indicators: COMBAT_INDICATORS_SCRIPT
 var _disabled := false
 var event_block_turns: int = 0
@@ -118,6 +128,8 @@ const DIORAMA_SCRIPT := preload("res://scripts/card/CardDiorama.gd")
 const COMBAT_INDICATORS_SCRIPT := preload("res://scripts/card/CardCombatIndicators.gd")
 const EVENT_BLOCK_KNIFE_SCENE := preload("res://scenes/effects/EventBlockKnife.tscn")
 const STAT_PUDDLES_SCRIPT := preload("res://scripts/card/CardStatPuddles.gd")
+const SHINY_STAT_BONUS_SCRIPT := preload("res://scripts/card/ShinyStatBonus.gd")
+var _shiny_stat_bonus: Node3D
 var _death_dissolve: RefCounted
 var _diorama_art: CardDiorama
 var _diorama_scene_path := ""
@@ -216,6 +228,8 @@ func _process(delta: float) -> void:
 func begin_death_dissolve() -> void:
 	if _death_dissolve != null:
 		return
+	if is_instance_valid(_shiny_stat_bonus):
+		_shiny_stat_bonus.reset()
 	if is_instance_valid(_event_block_badge):
 		_event_block_badge.reset()
 	_death_dissolve = DEATH_DISSOLVE_SCRIPT.new()
@@ -257,7 +271,34 @@ func _ensure_materials_resolved() -> void:
 			rarity_mesh.set_surface_override_material(0, _rarity_glow_material)
 
 
+func _update_repair_bot_back() -> void:
+	var engraving := get_node_or_null("RepairBotBackCode") as Label3D
+	var is_repair_bot := str(card_data.get("id", card_data.get("card_id", ""))) == "repair_bot" and not is_stack_decoration
+	if not is_repair_bot:
+		if engraving != null:
+			engraving.hide()
+		return
+	if engraving == null:
+		engraving = Label3D.new()
+		engraving.name = "RepairBotBackCode"
+		engraving.font = preload("res://fonts/VCR_OSD_MONO_1.001.ttf")
+		engraving.font_size = 24
+		engraving.pixel_size = 0.00155
+		engraving.outline_size = 3
+		engraving.modulate = Color(0.72, 0.68, 0.56)
+		engraving.no_depth_test = false
+		engraving.double_sided = false
+		engraving.rotation_degrees.y = 180.0
+		engraving.position = Vector3(0, -0.3, -0.043)
+		engraving.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		add_child(engraving)
+	engraving.text = CollectionManager.BASEMENT_TERMINAL_CODE
+	engraving.show()
+
+
 func setup(data: Dictionary) -> void:
+	if is_instance_valid(_shiny_stat_bonus):
+		_shiny_stat_bonus.reset()
 	if _combat_indicators != null:
 		_combat_indicators.reset()
 	if is_instance_valid(_event_block_badge):
@@ -270,6 +311,7 @@ func setup(data: Dictionary) -> void:
 		_clear_blood()
 	card_data = data.duplicate(true)
 	card_data.erase(EVENT_MATCH_STATE_KEY)
+	_update_repair_bot_back()
 
 	var attack: int = int(data.get("attack", 0))
 	var defense: int = int(data.get("defense", 0))
@@ -305,6 +347,17 @@ func setup(data: Dictionary) -> void:
 	if has_meta("event_death_awarded"):
 		remove_meta("event_death_awarded")
 	event_block_turns = 0
+	shiny_survived_rounds = 0
+	shiny_survived_turns = 0
+	shiny_boost_sequence = 0
+	shiny_last_boost = 0
+	shiny_source_id = ""
+	shiny_bonus_sources.clear()
+	shiny_display_bonus = 0
+	shiny_stat_gain = 0
+	insurance_hits = 0
+	if has_meta("insurance_death_awarded"):
+		remove_meta("insurance_death_awarded")
 	_clear_poison_state()
 	if has_meta("chick_survived_turns"):
 		remove_meta("chick_survived_turns")
@@ -457,10 +510,12 @@ func _clear_blood() -> void:
 
 
 func _update_hp_label() -> void:
-	attack_label.text = "" if stats_hidden else str(attack_value)
-	defense_label.text = "" if stats_hidden else str(current_hp)
+	attack_label.text = "" if stats_hidden else str(maxi(attack_value - shiny_stat_gain, 0))
+	defense_label.text = "" if stats_hidden else str(maxi(current_hp - shiny_stat_gain, 0))
 	_update_swarm_multiplier_label()
 	_sync_stat_puddles()
+	if is_instance_valid(_shiny_stat_bonus):
+		_shiny_stat_bonus.sync_visibility()
 
 
 ## Derived locally from the table, including on clients and spectators. Never
@@ -525,6 +580,61 @@ func _format_effect_label(effect: Dictionary) -> String:
 	elif effect.has("damage") and effect.has("turns"):
 		label += Localization.format_text(" %d/%dT", [int(effect.get("damage", 0)), int(effect.get("turns", 0))])
 	return label
+
+
+func record_insurance_hit() -> void:
+	if is_dead() or not CardData.has_effect(card_data, "insurance"):
+		return
+	insurance_hits += 1
+	_refresh_combat_indicators()
+
+
+func apply_shiny_boost(amount: int, sources: Dictionary = {}) -> void:
+	if amount <= 0 or is_dead():
+		return
+	attack_value += amount
+	max_hp += amount
+	current_hp += amount
+	shiny_stat_gain += amount
+	shiny_boost_sequence += 1
+	shiny_last_boost = amount
+	if not sources.is_empty():
+		shiny_bonus_sources.merge(sources, true)
+		shiny_display_bonus = _get_shiny_display_bonus()
+	else:
+		shiny_display_bonus = amount
+	_update_hp_label()
+	_present_shiny_stat_bonus(shiny_display_bonus)
+
+
+func _get_shiny_display_bonus() -> int:
+	var total := 0
+	for value: Variant in shiny_bonus_sources.values():
+		total += maxi(int(value), 0)
+	return total
+
+
+func refresh_shiny_bonus_sources(live_sources: Dictionary) -> void:
+	if shiny_bonus_sources.is_empty():
+		return
+	for source_id: Variant in shiny_bonus_sources.keys():
+		if not live_sources.has(source_id):
+			shiny_bonus_sources.erase(source_id)
+	shiny_display_bonus = _get_shiny_display_bonus()
+	_present_shiny_stat_bonus(shiny_display_bonus, false)
+
+
+func _present_shiny_stat_bonus(amount: int, animate: bool = true) -> void:
+	if amount <= 0:
+		if is_instance_valid(_shiny_stat_bonus):
+			_shiny_stat_bonus.reset()
+		return
+	if not is_instance_valid(_shiny_stat_bonus):
+		_shiny_stat_bonus = SHINY_STAT_BONUS_SCRIPT.new()
+		_shiny_stat_bonus.name = "ShinyStatBonus"
+		add_child(_shiny_stat_bonus)
+		_shiny_stat_bonus.configure(self)
+	_shiny_stat_bonus.show_bonus(amount, animate)
 
 
 func heal(amount: int, allow_overheal: bool = false) -> void:
@@ -663,6 +773,7 @@ func _refresh_combat_indicators(animate: bool = true) -> void:
 		"stun": 1 if _skip_next_attack else 0,
 		"curse": _curse_penalty,
 		"eternal_suffering": eternal_suffering_damage,
+		"insurance": insurance_hits if combat_context and CardData.has_effect(card_data, "insurance") else -1,
 	}, animate)
 	_combat_indicators.visible = not stats_hidden
 	if stats_hidden:
@@ -670,6 +781,11 @@ func _refresh_combat_indicators(animate: bool = true) -> void:
 		effect_icon_2.hide()
 	effects_label.text = _build_effects_summary()
 	combat_effects_changed.emit(self)
+
+
+func set_combat_context(value: bool) -> void:
+	combat_context = value
+	_refresh_combat_indicators(false)
 
 
 func set_stats_hidden(value: bool) -> void:
@@ -778,6 +894,20 @@ func _get_combat_state() -> Dictionary:
 	# preserve it without adding age to the catalog or permanent collection.
 	if str(card_data.get("id", "")) == "chick":
 		state["chick_survived_turns"] = clampi(int(get_meta("chick_survived_turns", 0)), 0, 10)
+	if CardData.is_shiny_source(card_data):
+		state["shiny_survived_rounds"] = shiny_survived_rounds
+		state["shiny_survived_turns"] = shiny_survived_turns
+		state["shiny_source_id"] = shiny_source_id
+	if CardData.has_effect(card_data, "insurance"):
+		state["insurance_hits"] = insurance_hits
+		state["insurance_death_awarded"] = bool(get_meta("insurance_death_awarded", false))
+	if shiny_boost_sequence > 0:
+		# Persistent display is restored even on the first client snapshot.
+		state["shiny_boost_sequence"] = shiny_boost_sequence
+		state["shiny_last_boost"] = shiny_last_boost
+		state["shiny_display_bonus"] = shiny_display_bonus
+		state["shiny_bonus_sources"] = shiny_bonus_sources.duplicate()
+		state["shiny_stat_gain"] = shiny_stat_gain
 	return state
 
 
@@ -794,6 +924,7 @@ func apply_network_state(state: Dictionary) -> void:
 
 
 func _restore_combat_state(state: Dictionary, animate_indicators: bool = true) -> void:
+	var previous_shiny_sequence := shiny_boost_sequence
 	max_hp = maxi(int(state.get("max_hp", max_hp)), 1)
 	# Lifesteal can intentionally exceed max_hp; snapshots and theft must
 	# preserve that health as well as damage already received.
@@ -806,6 +937,19 @@ func _restore_combat_state(state: Dictionary, animate_indicators: bool = true) -
 	_curse_penalty = maxi(int(state.get("curse_penalty", 0)), 0)
 	eternal_suffering_damage = maxi(int(state.get("eternal_suffering_damage", 0)), 0)
 	event_block_turns = maxi(int(state.get("event_block_turns", 0)), 0)
+	shiny_survived_rounds = maxi(int(state.get("shiny_survived_rounds", 0)), 0)
+	shiny_survived_turns = clampi(int(state.get("shiny_survived_turns", 0)), 0, 1)
+	shiny_boost_sequence = maxi(int(state.get("shiny_boost_sequence", 0)), 0)
+	shiny_last_boost = maxi(int(state.get("shiny_last_boost", 0)), 0)
+	shiny_stat_gain = maxi(int(state.get("shiny_stat_gain", 0)), 0)
+	shiny_source_id = str(state.get("shiny_source_id", ""))
+	shiny_display_bonus = maxi(int(state.get("shiny_display_bonus", shiny_last_boost)), 0)
+	shiny_bonus_sources = (state.get("shiny_bonus_sources", {}) as Dictionary).duplicate()
+	insurance_hits = maxi(int(state.get("insurance_hits", 0)), 0)
+	if bool(state.get("insurance_death_awarded", false)):
+		set_meta("insurance_death_awarded", true)
+	elif has_meta("insurance_death_awarded"):
+		remove_meta("insurance_death_awarded")
 	if str(card_data.get("id", "")) == "chick":
 		set_meta("chick_survived_turns", clampi(int(state.get("chick_survived_turns", 0)), 0, 10))
 	elif has_meta("chick_survived_turns"):
@@ -821,6 +965,7 @@ func _restore_combat_state(state: Dictionary, animate_indicators: bool = true) -
 	else:
 		_clear_poison_state()
 	_refresh_combat_indicators(animate_indicators)
+	_present_shiny_stat_bonus(shiny_display_bonus, animate_indicators and shiny_boost_sequence > previous_shiny_sequence)
 
 
 func _clear_poison_state() -> void:

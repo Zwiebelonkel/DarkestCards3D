@@ -7,6 +7,12 @@ const MICROPHONE_TEST_CONTROLLER_SCRIPT := preload(
 	"res://scripts/ui/MicrophoneTestController.gd"
 )
 const SETTINGS_CONTROL_OUTLINES := preload("res://scripts/ui/SettingsControlOutlines.gd")
+const GRAPHICS_CHOICES := {
+	"texture_resolution": ["Native", "2048 px", "1024 px", "512 px"],
+	"shadow_quality": ["Off", "Low", "Medium", "High (standard)", "Ultra"],
+	"anti_aliasing": ["Standard", "Off", "FXAA", "MSAA 2x", "MSAA 4x", "MSAA 8x"],
+}
+const GRAPHICS_PRESET_LABELS := ["Performance", "Balanced", "Standard", "Custom"]
 
 @onready var frame_limit_spin_box: SpinBox = %FrameLimitSpinBox
 @onready var language_option_button: OptionButton = %LanguageOptionButton
@@ -48,6 +54,11 @@ var cheat_characters_button: Button
 var cheat_brain_timer_button: Button
 var cheat_rarity_check_boxes: Dictionary = {}
 var cheat_status: Label
+var graphics_preset_button: OptionButton
+var graphics_option_buttons: Dictionary = {}
+var graphics_check_boxes: Dictionary = {}
+var vsync_check_box: CheckBox
+var fps_check_box: CheckBox
 
 var _microphone_test: MicrophoneTestController = null
 var _cheat_status_source := ""
@@ -57,6 +68,7 @@ var _cheat_status_arguments: Array = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_cheats_section()
+	_build_graphics_section()
 	for locale: String in Localization.SUPPORTED_LOCALES:
 		language_option_button.add_item(str(Localization.LANGUAGE_NAMES[locale]))
 	language_option_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -76,6 +88,7 @@ func _ready() -> void:
 	turn_arrows_check_box.toggled.connect(SettingsManager.set_turn_arrows_enabled)
 	SettingsManager.presentation_settings_changed.connect(_refresh_presentation_options)
 	SettingsManager.character_appearance_changed.connect(_refresh_microphone_avatar)
+	SettingsManager.graphics_settings_changed.connect(_refresh_graphics_options)
 	scale_3d_slider.value_changed.connect(_set_scale_3d)
 	master_slider.value_changed.connect(SettingsManager.set_master_volume)
 	music_slider.value_changed.connect(SettingsManager.set_music_volume)
@@ -137,6 +150,7 @@ func _populate_from_settings() -> void:
 	frame_limit_spin_box.set_value_no_signal(SettingsManager.frame_limit)
 	fullscreen_check_box.set_pressed_no_signal(SettingsManager.fullscreen)
 	_refresh_presentation_options()
+	_refresh_graphics_options()
 	scale_3d_slider.set_value_no_signal(SettingsManager.scale_3d)
 	master_slider.set_value_no_signal(SettingsManager.master_volume)
 	music_slider.set_value_no_signal(SettingsManager.music_volume)
@@ -170,6 +184,100 @@ func _on_locale_changed(_locale: String = "") -> void:
 	_refresh_cheat_rarities()
 	_refresh_microphone_test_ui()
 	_refresh_package_button()
+	_refresh_graphics_options()
+
+
+func _build_graphics_section() -> void:
+	var column := $CenterContainer/PanelContainer/ScrollContainer/MarginContainer/VBoxContainer as VBoxContainer
+	var section := VBoxContainer.new()
+	section.name = "GraphicsSection"
+	section.add_theme_constant_override("separation", 8)
+	column.add_child(section)
+	column.move_child(section, column.get_node("FrameLimitLabel").get_index())
+	section.add_child(HSeparator.new())
+	var title := _graphics_label("Graphics", section)
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.9, 0.25, 0.28))
+	var hint := _graphics_label("Standard keeps the original graphics. Performance reduces rendering load for weaker devices.", section)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", 14)
+	_graphics_label("Graphics preset", section)
+	graphics_preset_button = _graphics_choice("GraphicsPreset", section)
+	graphics_preset_button.item_selected.connect(SettingsManager.set_graphics_preset)
+	for node_name: String in ["FrameLimitLabel", "FrameLimitSpinBox", "FullscreenCheckBox", "Scale3DHeader", "Scale3DSlider"]:
+		column.get_node(node_name).reparent(section)
+	for option: String in GRAPHICS_CHOICES:
+		_graphics_label({"texture_resolution": "Texture resolution", "shadow_quality": "Shadow quality", "anti_aliasing": "Anti-aliasing"}[option], section)
+		var button := _graphics_choice(option.to_pascal_case() + "OptionButton", section)
+		graphics_option_buttons[option] = button
+		button.item_selected.connect(func(index: int) -> void: SettingsManager.set_graphics_option(option, index))
+		if option == "texture_resolution":
+			button.tooltip_text = "Maximum size of 3D material textures. Interface and character sprites stay sharp."
+	for option: String in ["ambient_occlusion", "glow", "volumetric_fog"]:
+		var checkbox := CheckBox.new()
+		checkbox.name = option.to_pascal_case() + "CheckBox"
+		checkbox.text = {"ambient_occlusion": "Ambient occlusion (SSAO)", "glow": "Glow / Bloom", "volumetric_fog": "Volumetric fog"}[option]
+		checkbox.add_theme_font_override("font", Localization.FONT)
+		checkbox.toggled.connect(func(enabled: bool) -> void: SettingsManager.set_graphics_option(option, enabled))
+		section.add_child(checkbox)
+		graphics_check_boxes[option] = checkbox
+	vsync_check_box = CheckBox.new()
+	vsync_check_box.name = "VSyncCheckBox"
+	vsync_check_box.text = "VSync"
+	vsync_check_box.add_theme_font_override("font", Localization.FONT)
+	vsync_check_box.toggled.connect(SettingsManager.set_vsync_enabled)
+	section.add_child(vsync_check_box)
+	fps_check_box = CheckBox.new()
+	fps_check_box.name = "ShowFpsCheckBox"
+	fps_check_box.text = "Show FPS in HUD"
+	fps_check_box.add_theme_font_override("font", Localization.FONT)
+	fps_check_box.toggled.connect(SettingsManager.set_show_fps)
+	section.add_child(fps_check_box)
+	var footer := _graphics_label("Changes apply immediately and are saved automatically.", section)
+	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	footer.add_theme_font_size_override("font_size", 14)
+	section.add_child(HSeparator.new())
+
+
+func _graphics_label(source: String, parent: Node) -> Label:
+	var label := Label.new()
+	label.text = source
+	label.add_theme_font_override("font", Localization.FONT)
+	parent.add_child(label)
+	return label
+
+
+func _graphics_choice(node_name: String, parent: Node) -> OptionButton:
+	var button := OptionButton.new()
+	button.name = node_name
+	button.custom_minimum_size.y = 38
+	button.fit_to_longest_item = false
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	button.add_theme_font_override("font", Localization.FONT)
+	parent.add_child(button)
+	return button
+
+
+func _refresh_graphics_options() -> void:
+	if graphics_preset_button == null:
+		return
+	graphics_preset_button.clear()
+	for source: String in GRAPHICS_PRESET_LABELS:
+		graphics_preset_button.add_item(Localization.text(source))
+	graphics_preset_button.set_item_disabled(3, true)
+	graphics_preset_button.select(SettingsManager.get_graphics_preset())
+	for option: String in graphics_option_buttons:
+		var button := graphics_option_buttons[option] as OptionButton
+		button.clear()
+		for source: String in GRAPHICS_CHOICES[option]:
+			button.add_item(Localization.text(source))
+		button.select(int(SettingsManager.graphics_options[option]))
+	for option: String in graphics_check_boxes:
+		(graphics_check_boxes[option] as CheckBox).set_pressed_no_signal(bool(SettingsManager.graphics_options[option]))
+	vsync_check_box.set_pressed_no_signal(SettingsManager.vsync_enabled)
+	fps_check_box.set_pressed_no_signal(SettingsManager.show_fps)
+	scale_3d_slider.set_value_no_signal(SettingsManager.scale_3d)
+	_update_scale_3d_label(SettingsManager.scale_3d)
 
 
 func _set_cheat_status(source: String, arguments: Array = []) -> void:

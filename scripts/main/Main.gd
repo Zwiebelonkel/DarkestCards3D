@@ -245,6 +245,7 @@ var _loss_music_restore_pending := false
 
 
 func _ready() -> void:
+	level_progress.pause_requested.connect(pause_menu.open)
 	_setup_localized_neon_signs()
 	_setup_room_music()
 	_setup_room_ambience()
@@ -336,6 +337,12 @@ func _ready() -> void:
 	GameCurrency.mark_basement_cat_left()
 	PlaytimeManager.timer_reset.connect(_on_playtime_timer_reset)
 	NetworkManager.lobby_state_changed.connect(_on_greeting_lobby_changed)
+	if greeting_enabled:
+		var first_game_hints := preload("res://scripts/ui/FirstGameHints.gd").new()
+		first_game_hints.name = "FirstGameHints"
+		first_game_hints.context_available = func() -> bool:
+			return _can_turn(false) and not _is_table_match_active() and not NetworkManager.is_lobby_operation_pending()
+		add_child(first_game_hints)
 	if _start_greeting_if_needed():
 		return
 	music.play()
@@ -2659,6 +2666,13 @@ func _on_loss_exit_skipped() -> void:
 
 
 func _on_loss_exit_finished() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	var game_table := scene_pivot.get_node_or_null("GameTable") as GameTable
+	if game_table != null and (game_table._exiting_tree or game_table._loss_exit_running):
+		# The parent can still be in the tree while its rooms have already left.
+		# A table teardown must never reactivate those detached controls.
+		return
 	DIAGNOSTICS.record("main.cinematic.restore_begin", {"in_tree": is_inside_tree()})
 	if _loss_music_tween != null:
 		_loss_music_tween.kill()

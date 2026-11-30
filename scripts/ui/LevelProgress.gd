@@ -1,6 +1,7 @@
 extends Node3D
 class_name LevelProgress
 signal shotgun_requested
+signal pause_requested
 const UI_AUDIO := preload("res://scripts/ui/InterfaceSounds.gd")
 
 ## A camera-mounted, physical progress visor. Instantiate LevelProgress.tscn
@@ -25,6 +26,7 @@ const COIN_BUTTON_LOCKED_COLOR := Color(0.19, 0.19, 0.19)
 @onready var bonus_label: Label3D = $Hinge/BonusLabel
 @onready var coin_label: Label3D = $Hinge/CoinLabel
 @onready var coin_button: MeshInstance3D = $Hinge/CoinButton
+@onready var pause_button: MeshInstance3D = $Hinge/PauseButton
 @onready var coin_button_label: Label3D = $Hinge/CoinButton/Label3D
 @onready var cat_clicker_sprite: Sprite3D = $Hinge/CoinButton/CatClick
 @onready var coin_click_sound: AudioStreamPlayer = $CoinClickSound
@@ -41,12 +43,17 @@ var _xp_ratio := 0.0
 var _hinge_tween: Tween
 var _coin_press_tween: Tween
 var _coin_button_material: StandardMaterial3D
+var _pause_button_material: StandardMaterial3D
 var _coin_button_rest_z := 0.0
 var coins_per_click := 0.0
 var shotgun: Node3D
 
 
 func _ready() -> void:
+	var level_popup := preload("res://scripts/ui/LevelUpPopup.gd").new()
+	level_popup.name = "LevelUpPopup"
+	add_child(level_popup)
+	shotgun_rack.hide()
 	Localization.locale_changed.connect(_refresh_localized_text)
 	# Keep the hinge mounted and laid out even when the panel cannot open.
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -56,6 +63,8 @@ func _ready() -> void:
 	_coin_button_material = coin_button.get_active_material(0).duplicate() as StandardMaterial3D
 	coin_button.material_override = _coin_button_material
 	_coin_button_rest_z = coin_button.position.z
+	_pause_button_material = pause_button.get_active_material(0).duplicate() as StandardMaterial3D
+	pause_button.material_override = _pause_button_material
 	CollectionManager.collection_changed.connect(_on_collection_changed)
 	_on_collection_changed([])
 	GameCurrency.coins_changed.connect(_on_coins_changed)
@@ -91,17 +100,12 @@ func _process(_delta: float) -> void:
 		return
 	set_pointer_position(get_viewport().get_mouse_position())
 	_set_coin_hover(_can_click() and _pointer_hits_mesh(get_viewport().get_mouse_position(), coin_button))
+	_pause_button_material.albedo_color = COIN_BUTTON_HOVER_COLOR if _can_click() and _pointer_hits_mesh(get_viewport().get_mouse_position(), pause_button) else COIN_BUTTON_COLOR
 
 
 func _input(event: InputEvent) -> void:
 	if not _can_click():
 		return
-	if event is InputEventMouseButton and shotgun_rack.visible:
-		if _pointer_hits_shotgun(event.position) or _pointer_hits_mesh(event.position, $Hinge/ShotgunRack/Back):
-			get_viewport().set_input_as_handled()
-			if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _pointer_hits_shotgun(event.position):
-				shotgun_requested.emit()
-			return
 	if event is InputEventKey:
 		if event.keycode != KEY_SPACE and event.physical_keycode != KEY_SPACE:
 			return
@@ -110,6 +114,11 @@ func _input(event: InputEvent) -> void:
 			_activate_coin_button()
 		return
 	if not event is InputEventMouseButton:
+		return
+	if _pointer_hits_mesh(event.position, pause_button):
+		get_viewport().set_input_as_handled()
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			pause_requested.emit()
 		return
 	var on_button := _pointer_hits_mesh(event.position, coin_button)
 	if not on_button and not _pointer_hits_mesh(event.position, frame):

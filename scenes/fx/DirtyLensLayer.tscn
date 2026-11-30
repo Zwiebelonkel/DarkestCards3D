@@ -1,0 +1,33 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Shader" uid="uid://d0eixl5l5m8c5" path="res://assets/shader/Lens.gdshader" id="3_jsdfw"]
+[ext_resource type="Texture2D" uid="uid://b6rftkfr0rn73" path="res://assets/scratches2.png" id="3_tck0d"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_u8lgh"]
+resource_local_to_scene = true
+shader = ExtResource("3_jsdfw")
+shader_parameter/scratches_texture = ExtResource("3_tck0d")
+shader_parameter/dirt_strength = 0.0
+shader_parameter/scratch_strength = 0.179
+shader_parameter/vignette_strength = 0.829
+shader_parameter/distortion_strength = 0.0
+shader_parameter/blur_strength = 0.265
+shader_parameter/scratch_scroll_speed = 4.75e-08
+shader_parameter/flicker_strength = 0.01
+shader_parameter/dirt_color = Color(0.32, 0.27, 0.2, 1)
+shader_parameter/scratch_color = Color(0.85, 0.82, 0.72, 1)
+
+[node name="CanvasLayer" type="CanvasLayer" groups=["screen_overlay_effects"]]
+
+[node name="BloodScreenCopy" type="BackBufferCopy" parent="."]
+copy_mode = 2
+
+[node name="DirtyLensRect" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_u8lgh")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/_edit_use_anchors_ = true

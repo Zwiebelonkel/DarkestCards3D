@@ -10,6 +10,10 @@ signal loss_exit_finished
 signal loss_exit_skipped
 signal journal_interrupted
 
+var shotgun_finisher: Node3D
+var _win_exit_sequence := 0
+var _exiting_tree := false
+
 const HAND_SIZE: int = 5
 const OFFLINE_RULES := preload("res://scripts/match/OfflineMatchRules.gd")
 const OFFLINE_BOARD := preload("res://scripts/table/OfflineModeBoard.gd")
@@ -29,6 +33,8 @@ const SATAN_LAUGH_TEXTURE := preload("res://assets/characters/satan/satanLaught.
 const SATAN_HOVER_TEXTURE := preload("res://assets/characters/satan/satanHover.png")
 const SATAN_DEATH_TEXTURE := preload("res://assets/characters/satan/satanDeath.png")
 const SATAN_PANIC_TEXTURE := preload("res://assets/characters/satan/satanPanic.png")
+const SATAN_PANIC_2_TEXTURE := preload("res://assets/characters/satan/satanPanic2.png")
+const SATAN_PANIC_3_TEXTURE := preload("res://assets/characters/satan/satanPanic3.png")
 const SATAN_KILL_TEXTURE := preload("res://assets/characters/satan/satanKill.png")
 const SATAN_PANIC_FPS := 8.0
 const SATAN_KILL_FPS := 10.0
@@ -379,7 +385,15 @@ var _card_death_sequence := 0
 # _has_pending_card_replacements() when deciding whether play may continue.
 var _pending_card_deaths: Array[Dictionary] = []
 var _chick_turn_eligible: Dictionary = {}
+var _shiny_turn_eligible: Dictionary = {}
+var _insurance_reward_totals := {"player": 0, "enemy": 0}
+var _insurance_paid_total := 0
+var _insurance_claim_in_progress := false
 var _chick_growth_tweens: Array[Tween] = []
+
+
+func _enter_tree() -> void:
+	_exiting_tree = false
 
 
 func _ready() -> void:
@@ -462,6 +476,7 @@ func _on_locale_changed() -> void:
 func _process(_delta: float) -> void:
 	_refresh_event_hand()
 	_refresh_swarm_multipliers()
+	_refresh_shiny_stat_bonuses()
 	_update_satan_pointer_hover()
 	_sync_satan_voice_state()
 	_spectator_leave_button.visible = _online_mode and _online_is_spectator
@@ -707,6 +722,7 @@ func _start_match() -> void:
 		_draw_to_slot("enemy", i, false)
 
 	_prepare_chick_turn()
+	_prepare_shiny_turn()
 	_rebuild_stack_visual("player")
 	_rebuild_stack_visual("enemy")
 
@@ -996,6 +1012,8 @@ func _award_event_for_death(victim: Card3D) -> void:
 	if not is_instance_valid(victim) or not victim.is_dead() or (_online_mode and not _online_is_host):
 		return
 	_spread_eternal_suffering_on_death(victim)
+	_award_insurance_for_death(victim)
+	_refresh_shiny_stat_bonuses()
 	if not CardData.has_effect(victim.card_data, "draw_on_death") or victim.has_meta("event_death_awarded"):
 		return
 	var side := str(_find_slot_of(victim).get("side", ""))
@@ -1003,6 +1021,34 @@ func _award_event_for_death(victim: Card3D) -> void:
 		return
 	victim.set_meta("event_death_awarded", true)
 	_draw_event_card(side)
+
+
+func _award_insurance_for_death(victim: Card3D) -> void:
+	if not CardData.has_effect(victim.card_data, "insurance") or victim.has_meta("insurance_death_awarded"):
+		return
+	var side := str(_find_slot_of(victim).get("side", ""))
+	if side.is_empty():
+		return
+	victim.set_meta("insurance_death_awarded", true)
+	_insurance_reward_totals[side] += victim.insurance_hits
+	_claim_insurance_rewards()
+
+
+func _claim_insurance_rewards() -> void:
+	if _online_is_spectator or _insurance_claim_in_progress or (not _online_mode and _local_mode == "training"):
+		return
+	# Online totals are canonical host sides. Each fighter claims only their
+	# own cumulative entitlement; repeated or older snapshots cannot pay again.
+	var side := "enemy" if _online_mode and not _online_is_host else "player"
+	var total := int(_insurance_reward_totals[side])
+	if total <= _insurance_paid_total:
+		return
+	_insurance_claim_in_progress = true
+	var previous := _insurance_paid_total
+	_insurance_paid_total = total
+	if GameCurrency.award_insurance(total - previous).is_empty():
+		_insurance_paid_total = previous
+	_insurance_claim_in_progress = false
 
 
 func _spread_eternal_suffering_on_death(victim: Card3D) -> void:
@@ -1182,6 +1228,7 @@ func _steal_event_target(side: String, target_side: String, slot: int, target: C
 	var deck := _player_deck if side == "player" else _enemy_deck
 	var slots := _player_slots if target_side == "player" else _enemy_slots
 	deck.insert(_rng.randi_range(0, deck.size()), target.export_event_deck_card())
+	target.set_combat_context(false)
 	slots[slot] = null
 	if _inspected_card == target:
 		_reset_camera()
@@ -1459,6 +1506,7 @@ func _draw_to_slot(side: String, slot_index: int, animated: bool) -> Tween:
 
 	var card: Card3D = card_scene.instantiate() as Card3D
 	add_child(card)
+	card.set_combat_context(true)
 	card.setup(data)
 	_play_card_draw_sound(card)
 
@@ -1798,6 +1846,7 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 				lava_targets.append(target)
 
 	for hit_index in range(hit_count):
+		var rage_jobs: Array[Dictionary] = []
 		if not lava_targets.is_empty() and (not is_instance_valid(defender) or defender.is_dead()):
 			defender = null
 			for target in lava_targets:
@@ -1902,6 +1951,11 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 			attacker_result["healed"] += int(counter_result.get("healed", 0))
 			_present_healing(attacker, int(counter_result.get("healed", 0)), false)
 			guard_hits.append_array(counter_result.get("guard_hits", []))
+			var counter_origin := counter_result.duplicate()
+			counter_origin["card"] = attacker
+			var counter_origins: Array[Dictionary] = [counter_origin]
+			counter_origins.append_array(counter_result.get("guard_hits", []))
+			rage_jobs.append_array(_make_eternal_rage_jobs(defender, counter_origins))
 			if hp_before_counter > 0 and bool(counter_result.get("died", false)):
 				_award_event_for_death(attacker)
 			var counter_damage_taken := mini(maxi(int(counter_result.get("damage", 0)), 0), maxi(hp_before_counter, 0))
@@ -1938,6 +1992,10 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 			if str(guard_hit.get("side", "")) != attacker_side:
 				total_damage_done += int(guard_hit.get("damage", 0))
 				any_defender_died = any_defender_died or guard.is_dead()
+		var attack_origins: Array[Dictionary] = [hit_result]
+		attack_origins.append_array(additional_hits)
+		attack_origins.append_array(guard_hits)
+		rage_jobs.append_array(_make_eternal_rage_jobs(attacker, attack_origins))
 
 		if is_instance_valid(attacker):
 			if attacker_damage_taken > 0:
@@ -1988,6 +2046,13 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 			await attacker.attack_finished
 			if not _is_current_match_flow(flow_generation, started_online):
 				return
+
+		# Landed kills retain their spill even if their source dies to a counter.
+		for job: Dictionary in rage_jobs:
+			var rage_result := _apply_eternal_rage(job)
+			if str(job["source_side"]) == attacker_side:
+				total_damage_done += int(rage_result["damage"])
+				any_defender_died = any_defender_died or bool(rage_result["died"])
 
 		if attacker_died and is_instance_valid(attacker):
 			# Cleave belongs to the landed attack. Resolve it while the source
@@ -2209,7 +2274,7 @@ func _apply_guarded_damage(target: Card3D, damage: int, source: Card3D, eligible
 			if bool(guard_result.get("died", false)):
 				_award_event_for_death(guard)
 			break
-	var result := CombatResolver.apply_damage_with_survival(target, CombatResolver.get_damage_after_armor(target, damage))
+	var result := CombatResolver.apply_damage_with_survival(target, CombatResolver.get_damage_after_armor(target, damage), true)
 	result["guard_hits"] = guard_hits
 	return result
 
@@ -2233,6 +2298,88 @@ func _present_guard_hit(hit: Dictionary, replicate_secondary: bool = false) -> v
 	_present_healing(guard, int(hit.get("healed", 0)), replicate_secondary)
 
 
+func _make_eternal_rage_jobs(source: Card3D, hits: Array[Dictionary]) -> Array[Dictionary]:
+	var jobs: Array[Dictionary] = []
+	if not is_instance_valid(source) or not CardData.has_effect(source.card_data, "eternal_rage"):
+		return jobs
+	var source_side := str(_find_slot_of(source).get("side", ""))
+	if source_side.is_empty():
+		return jobs
+	for hit: Dictionary in hits:
+		var victim := hit.get("card") as Card3D
+		if not is_instance_valid(victim) or not victim.is_dead() or int(hit.get("overkill", 0)) <= 0:
+			continue
+		var info := _find_slot_of(victim)
+		var side := str(info.get("side", ""))
+		if side.is_empty() or side == source_side:
+			continue
+		var slots: Array[Card3D] = _player_slots if side == "player" else _enemy_slots
+		jobs.append({
+			"side": side, "source_side": source_side, "index": int(info["index"]),
+			"surplus": int(hit["overkill"]), "victim_id": victim.get_instance_id(),
+			"eligible": slots.duplicate(), "origin": source.global_position,
+		})
+	return jobs
+
+
+func _apply_eternal_rage(job: Dictionary) -> Dictionary:
+	var outcome := {"damage": 0, "died": false}
+	if _online_mode and not _online_is_host:
+		return outcome
+	var side := str(job["side"])
+	var slots: Array[Card3D] = _player_slots if side == "player" else _enemy_slots
+	var eligible: Array = job["eligible"]
+	var queue: Array[Dictionary] = [job]
+	var processed := {}
+	var victims: Array[Card3D] = []
+	while not queue.is_empty():
+		var origin: Dictionary = queue.pop_front()
+		if processed.has(origin["victim_id"]):
+			continue
+		processed[origin["victim_id"]] = true
+		var targets: Array[Card3D] = []
+		var center := int(origin["index"])
+		for index in [center - 1, center + 1]:
+			if index >= 0 and index < slots.size():
+				var target := slots[index]
+				if is_instance_valid(target) and not target.is_dead() and eligible.has(target):
+					targets.append(target)
+		var surplus := int(origin["surplus"])
+		for index in range(targets.size()):
+			var target := targets[index]
+			# Integer remainder goes left first; never duplicate the surplus.
+			var share := floori(float(surplus) / targets.size()) + (1 if index < surplus % targets.size() else 0)
+			var result := _apply_guarded_damage(target, share, null, eligible)
+			outcome["damage"] += int(result.get("damage", 0))
+			_present_secondary_damage(target, int(result.get("damage", 0)), 0.7)
+			_present_healing(target, int(result.get("healed", 0)))
+			if bool(result.get("shield_blocked", false)):
+				_spawn_effect_vfx(target, shield_vfx_scene)
+			if str(result.get("survival_effect", "")) == "last_stand":
+				_spawn_effect_vfx(target, last_stand_vfx_scene)
+			var landed: Array[Dictionary] = []
+			var target_hit := result.duplicate()
+			target_hit["card"] = target
+			landed.append(target_hit)
+			for guard_hit: Dictionary in result.get("guard_hits", []):
+				_present_guard_hit(guard_hit, true)
+				outcome["damage"] += int(guard_hit.get("damage", 0))
+				landed.append(guard_hit)
+			for hit: Dictionary in landed:
+				var victim := hit["card"] as Card3D
+				if not victim.is_dead():
+					continue
+				outcome["died"] = true
+				_award_event_for_death(victim)
+				if not victims.has(victim):
+					victims.append(victim)
+				if int(hit.get("overkill", 0)) > 0:
+					queue.append({"index": int(_find_slot_of(victim)["index"]), "surplus": int(hit["overkill"]), "victim_id": victim.get_instance_id()})
+	for victim: Card3D in victims:
+		_remove_dead_card(victim, true, job["origin"])
+	return outcome
+
+
 func _apply_cleave(attacker: Card3D, center_slot_index: int, attacker_side: String) -> Dictionary:
 	var outcome := {"damage": 0, "died": false}
 	if not CardData.has_effect(attacker.card_data, "cleave") or CardData.has_effect(attacker.card_data, "lava"):
@@ -2252,6 +2399,7 @@ func _apply_cleave(attacker: Card3D, center_slot_index: int, attacker_side: Stri
 	var cleave_connected := false
 	var guard_hits: Array[Dictionary] = []
 	var victims: Array[Card3D] = []
+	var rage_origins: Array[Dictionary] = []
 
 	for idx in [center - 1, center + 1]:
 		if idx < 0 or idx >= slots.size():
@@ -2264,6 +2412,9 @@ func _apply_cleave(attacker: Card3D, center_slot_index: int, attacker_side: Stri
 
 		var hp_before := target.current_hp
 		var result := _apply_guarded_damage(target, side_damage, attacker)
+		var origin := result.duplicate()
+		origin["card"] = target
+		rage_origins.append(origin)
 		guard_hits.append_array(result.get("guard_hits", []))
 		var damage_taken := mini(maxi(int(result.get("damage", 0)), 0), maxi(hp_before, 0))
 		outcome["damage"] += damage_taken
@@ -2287,6 +2438,7 @@ func _apply_cleave(attacker: Card3D, center_slot_index: int, attacker_side: Stri
 			_award_event_for_death(target)
 			victims.append(target)
 	for guard_hit in guard_hits:
+		rage_origins.append(guard_hit)
 		_present_guard_hit(guard_hit, true)
 		outcome["damage"] += int(guard_hit.get("damage", 0))
 		var guard := guard_hit.get("card") as Card3D
@@ -2294,6 +2446,10 @@ func _apply_cleave(attacker: Card3D, center_slot_index: int, attacker_side: Stri
 			outcome["died"] = true
 			if not victims.has(guard):
 				victims.append(guard)
+	for job: Dictionary in _make_eternal_rage_jobs(attacker, rage_origins):
+		var rage_result := _apply_eternal_rage(job)
+		outcome["damage"] += int(rage_result["damage"])
+		outcome["died"] = bool(outcome["died"]) or bool(rage_result["died"])
 	for victim in victims:
 		_spawn_blood_decal_under_card(victim, true, true, 0, attacker)
 		_remove_dead_card(victim, false, attacker.global_position)
@@ -2489,6 +2645,58 @@ func _on_card_died(_card: Card3D, _side: String, _slot_index: int) -> void:
 
 # --- Zugwechsel & Gegner-KI --------------------------------------------------
 
+func _prepare_shiny_turn() -> void:
+	_shiny_turn_eligible.clear()
+	if _online_mode and not _online_is_host:
+		return
+	for card: Card3D in _player_slots + _enemy_slots:
+		if is_instance_valid(card) and not card.is_dead() and CardData.is_shiny_source(card.card_data):
+			_shiny_turn_eligible[card.get_instance_id()] = true
+
+
+func _advance_shiny_rounds() -> void:
+	if _online_mode and not _online_is_host:
+		return
+	var eligible := _shiny_turn_eligible.duplicate()
+	_shiny_turn_eligible.clear()
+	_refresh_shiny_stat_bonuses()
+	for side: String in ["player", "enemy"]:
+		var slots: Array[Card3D] = _player_slots if side == "player" else _enemy_slots
+		var boost := 0
+		var sources := {}
+		for source: Card3D in slots:
+			if not is_instance_valid(source) or source.is_dead() or not CardData.is_shiny_source(source.card_data):
+				continue
+			if not eligible.has(source.get_instance_id()):
+				continue
+			source.shiny_survived_turns += 1
+			if source.shiny_survived_turns < 2:
+				continue
+			source.shiny_survived_turns = 0
+			source.shiny_survived_rounds += 1
+			if source.shiny_source_id.is_empty():
+				source.shiny_source_id = "shiny-source-%d" % source.get_instance_id()
+			sources[source.shiny_source_id] = source.shiny_survived_rounds
+			boost += source.shiny_survived_rounds
+		# Each source ages independently; simultaneous sources add their bonuses.
+		# Only living cards currently on this side receive the permanent battle buff.
+		if boost > 0:
+			for ally: Card3D in slots:
+				if is_instance_valid(ally) and not ally.is_dead():
+					ally.apply_shiny_boost(boost, sources)
+
+
+func _refresh_shiny_stat_bonuses() -> void:
+	for slots: Array[Card3D] in [_player_slots, _enemy_slots]:
+		var live_sources := {}
+		for source: Card3D in slots:
+			if is_instance_valid(source) and not source.is_dead() and CardData.is_shiny_source(source.card_data) and not source.shiny_source_id.is_empty():
+				live_sources[source.shiny_source_id] = true
+		for recipient: Card3D in slots:
+			if is_instance_valid(recipient):
+				recipient.refresh_shiny_bonus_sources(live_sources)
+
+
 func _prepare_chick_turn() -> void:
 	_chick_turn_eligible.clear()
 	if _online_mode and not _online_is_host:
@@ -2546,6 +2754,7 @@ func _end_turn_to(next_turn: String) -> void:
 	await _advance_chick_growth()
 	if not _is_current_match_flow(flow_generation, started_online):
 		return
+	_advance_shiny_rounds()
 	_tick_event_blocks(_current_turn)
 	_clear_rearrange_target()
 	_tick_piss_visibility(_current_turn)
@@ -2563,6 +2772,7 @@ func _end_turn_to(next_turn: String) -> void:
 		return
 
 	_prepare_chick_turn()
+	_prepare_shiny_turn()
 	if _online_mode:
 		if _online_is_host:
 			_online_turn_sequence += 1
@@ -2694,6 +2904,9 @@ func _check_game_over() -> bool:
 	else:
 		_online_action_in_progress = false
 		end_buttons.visible = true
+		if _match_reward_granted and is_instance_valid(shotgun_finisher) and shotgun_finisher.can_offer():
+			end_buttons.hide()
+			_on_exit_button_pressed.call_deferred()
 
 	return true
 
@@ -3080,6 +3293,7 @@ func _start_online_match() -> void:
 		_draw_to_slot("enemy", i, false)
 
 	_prepare_chick_turn()
+	_prepare_shiny_turn()
 	_rebuild_stack_visual("player")
 	_rebuild_stack_visual("enemy")
 	_update_status_for_current_turn()
@@ -4185,6 +4399,7 @@ func _broadcast_online_snapshot(state_sync_sequence: int = 0) -> void:
 
 func _build_online_snapshot(state_sync_sequence: int = 0, recipient_peer_id: int = 0) -> Dictionary:
 	var snapshot := {
+		"insurance_reward_totals": _insurance_reward_totals.duplicate(),
 		"current_turn": _current_turn,
 		"turn_sequence": _online_turn_sequence,
 		"state_sync_sequence": state_sync_sequence,
@@ -4289,6 +4504,10 @@ func _apply_online_state_now(state: Dictionary, expected_generation: int = -1) -
 	var animate_new_cards := _online_has_applied_snapshot
 	var near_side := "player" if _online_is_spectator else "enemy"
 	var far_side := "enemy" if _online_is_spectator else "player"
+	var insurance_totals: Dictionary = state.get("insurance_reward_totals", {})
+	for side: String in ["player", "enemy"]:
+		_insurance_reward_totals[side] = maxi(int(_insurance_reward_totals[side]), int(insurance_totals.get(side, 0)))
+	_claim_insurance_rewards()
 	_piss_hidden_turns["player"] = clampi(int(state.get(near_side + "_piss_turns", 0)), 0, 2)
 	_piss_hidden_turns["enemy"] = clampi(int(state.get(far_side + "_piss_turns", 0)), 0, 2)
 	_refresh_piss_visibility()
@@ -4326,6 +4545,7 @@ func _apply_online_state_now(state: Dictionary, expected_generation: int = -1) -
 	))
 	_online_has_applied_snapshot = true
 	_refresh_piss_visibility()
+	_refresh_shiny_stat_bonuses()
 	_rebuild_stack_visual("player")
 	_rebuild_stack_visual("enemy")
 
@@ -4564,6 +4784,7 @@ func _spawn_card_from_network_state(
 ) -> Tween:
 	var card := card_scene.instantiate() as Card3D
 	add_child(card)
+	card.set_combat_context(true)
 	card.apply_network_state(state)
 	var spawn_kind := str(state.get("spawn_kind", ""))
 	var spawns_in_place := spawn_kind in ["egg_hatch", "chick_growth"]
@@ -4638,6 +4859,7 @@ func _get_fighter_name_argument(canonical_side: String) -> Variant:
 
 
 func _grant_match_rewards() -> void:
+	_claim_insurance_rewards()
 	if _online_is_spectator or _last_match_outcome == MatchOutcome.NONE:
 		return
 	if not _online_mode and _local_mode == "training":
@@ -4666,12 +4888,14 @@ func _grant_match_rewards() -> void:
 	if not _online_mode and _local_mode == "story":
 		if reward_outcome == "win":
 			_match_reward_data = GameCurrency.award_story_win(_story_level).duplicate(true)
-			if _match_reward_data.is_empty():
-				_match_reward_granted = false
-				_set_match_status("Speichern fehlgeschlagen. Zum erneuten Speichern auf Exit klicken.")
-				return
+		elif reward_outcome == "loss":
+			_match_reward_data = GameCurrency.award_story_loss(_story_level).duplicate(true)
 		else:
 			_match_reward_data = {"xp_awarded": 0, "coins_reward": 0}
+		if _match_reward_data.is_empty():
+			_match_reward_granted = false
+			_set_match_status("Speichern fehlgeschlagen. Zum erneuten Speichern auf Exit klicken.")
+			return
 	else:
 		_match_reward_data = GameCurrency.award_match(reward_outcome, reward_difficulty).duplicate(true)
 	_match_reward_outcome_source = outcome_text
@@ -4701,6 +4925,7 @@ func _format_match_rewards() -> String:
 
 
 func _show_main_menu(keep_lingering_effects: bool = false) -> void:
+	var cancelled_finisher: bool = is_instance_valid(shotgun_finisher) and shotgun_finisher.is_busy()
 	_leave_offline_modes()
 	_table_state = TableState.MENU
 	_last_match_outcome = MatchOutcome.NONE
@@ -4714,6 +4939,12 @@ func _show_main_menu(keep_lingering_effects: bool = false) -> void:
 	end_buttons.visible = false
 
 	_set_match_status("Wähle einen Spielmodus")
+	if cancelled_finisher and _loss_exit_running:
+		_win_exit_sequence += 1
+		_loss_exit_running = false
+		_exit_skip_allowed = false
+		_set_loss_interactions_enabled(true)
+		loss_exit_finished.emit()
 
 
 func _show_difficulty_menu() -> void:
@@ -4744,6 +4975,10 @@ func _clear_match() -> void:
 	_clear_poison_syringes()
 	_clear_cleave_bricks()
 	_chick_turn_eligible.clear()
+	_shiny_turn_eligible.clear()
+	_insurance_reward_totals = {"player": 0, "enemy": 0}
+	_insurance_paid_total = 0
+	_insurance_claim_in_progress = false
 	for tween: Tween in _chick_growth_tweens:
 		if tween.is_valid():
 			tween.kill()
@@ -5417,6 +5652,7 @@ func _apply_start_turn_effects(side: String) -> void:
 			poisoned_at_turn_start[card] = true
 
 	# Healing precedes periodic damage regardless of the healer's slot.
+	_apply_sauna_healing(side)
 	for healer: Card3D in slots:
 		if is_instance_valid(healer) and not healer.is_dead():
 			_apply_neighbor_heal(healer)
@@ -5468,6 +5704,27 @@ func _apply_start_turn_effects(side: String) -> void:
 				card.apply_poison(0, 0)
 
 	await _wait_for_pending_card_deaths()
+
+func _apply_sauna_healing(side: String) -> void:
+	if _online_mode and not _online_is_host:
+		return
+	var slots: Array[Card3D] = _player_slots if side == "player" else _enemy_slots
+	var deck: Array[Dictionary] = _player_deck if side == "player" else _enemy_deck
+	var heal_amount := floori(deck.size() / 2.0)
+	if heal_amount <= 0:
+		return
+	var sources := 0
+	for source: Card3D in slots:
+		if is_instance_valid(source) and not source.is_dead() and CardData.has_effect(source.card_data, "sauna"):
+			sources += 1
+	if sources == 0:
+		return
+	for ally: Card3D in slots:
+		if is_instance_valid(ally) and not ally.is_dead():
+			var before := ally.current_hp
+			ally.heal(heal_amount * sources)
+			_present_healing(ally, ally.current_hp - before)
+
 
 func _apply_neighbor_heal(damaged_card: Card3D) -> void:
 	var slot_info := _find_slot_of(damaged_card)
@@ -5543,6 +5800,8 @@ func _reset_dealer_gun() -> void:
 
 
 func _reset_win_cinematic_visuals(keep_lingering_effects: bool = false) -> void:
+	if is_instance_valid(shotgun_finisher):
+		shotgun_finisher.reset()
 	if not keep_lingering_effects:
 		_reset_win_blood()
 		win_tinnitus_sfx.stop()
@@ -5609,7 +5868,7 @@ func _set_player_gun_vertical_offset(vertical_offset: float) -> void:
 	player_gun_mount.offset_bottom = vertical_offset
 
 
-func _start_win_shot_effects() -> void:
+func _start_win_shot_effects(show_pistol_flash: bool = true, recoil_scale: float = 1.0) -> void:
 	if _win_shot_tween != null:
 		_win_shot_tween.kill()
 	# Rotate around the actual barrel tip, keeping the bright core on the gun.
@@ -5618,7 +5877,7 @@ func _start_win_shot_effects() -> void:
 	player_muzzle_flash.position = muzzle_position - player_muzzle_flash.pivot_offset
 	player_muzzle_flash.rotation = _rng.randf_range(-0.25, 0.25)
 	player_muzzle_flash.modulate = Color.WHITE
-	player_muzzle_flash.show()
+	player_muzzle_flash.visible = show_pistol_flash
 	win_shot_light.global_position = table_camera.global_transform * Vector3(0.0, -0.1, -0.7)
 	win_shot_light.light_energy = 8.0
 	win_shot_light.show()
@@ -5628,10 +5887,10 @@ func _start_win_shot_effects() -> void:
 	_win_shot_tween.chain().tween_callback(player_muzzle_flash.hide)
 	_win_shot_tween.parallel().tween_callback(win_shot_light.hide)
 	win_tinnitus_sfx.play()
-	_shake_win_shot_camera()
+	_shake_win_shot_camera(recoil_scale)
 
 
-func _shake_win_shot_camera() -> void:
+func _shake_win_shot_camera(recoil_scale: float = 1.0) -> void:
 	if _shake_tween != null:
 		_shake_tween.kill()
 	var rest := table_camera.transform
@@ -5639,8 +5898,8 @@ func _shake_win_shot_camera() -> void:
 	# Four diminishing jolts, then return to the exact pre-shot camera pose.
 	for kick: Vector3 in [Vector3(0.6, 1.0, 0.2), Vector3(-0.5, -0.6, -0.1), Vector3(0.3, 0.35, 0.0), Vector3(-0.12, -0.15, 0.0)]:
 		var pose := rest
-		pose.origin += rest.basis * kick * win_shot_shake_strength
-		pose.basis = rest.basis * Basis.from_euler(Vector3(kick.y, kick.x, kick.x * 0.6) * deg_to_rad(1.8))
+		pose.origin += rest.basis * kick * win_shot_shake_strength * recoil_scale
+		pose.basis = rest.basis * Basis.from_euler(Vector3(kick.y, kick.x, kick.x * 0.6) * deg_to_rad(1.8) * recoil_scale)
 		_shake_tween.tween_property(table_camera, "transform", pose, win_shot_shake_duration * 0.16).set_trans(Tween.TRANS_SINE)
 	_shake_tween.tween_property(table_camera, "transform", rest, win_shot_shake_duration * 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
@@ -6002,11 +6261,13 @@ func _set_satan_hovered(is_hovered: bool) -> void:
 	)
 
 
-func play_satan_story_reaction(shot_number: int) -> void:
+func play_satan_story_reaction(shot_number: int, panic_phase: int = 1) -> void:
 	_satan_story_reaction = clampi(shot_number, 1, 2)
 	_satan_is_laughing = false
 	_satan_hovered = false
 	var sheet := SATAN_PANIC_TEXTURE if shot_number == 1 else SATAN_KILL_TEXTURE
+	if shot_number == 1:
+		sheet = [SATAN_PANIC_TEXTURE, SATAN_PANIC_2_TEXTURE, SATAN_PANIC_3_TEXTURE][clampi(panic_phase, 1, 3) - 1]
 	# Both supplied sheets use the same square cells as Satan's other poses.
 	var frames := maxi(1, sheet.get_width() / sheet.get_height())
 	dealer_satan.play_sheet(sheet, frames, SATAN_PANIC_FPS if shot_number == 1 else SATAN_KILL_FPS, shot_number == 1)
@@ -6583,6 +6844,9 @@ func _stop_exit_tweens() -> void:
 
 
 func _finish_exit_sequence() -> void:
+	if is_instance_valid(shotgun_finisher) and shotgun_finisher.is_ending():
+		_exit_skip_allowed = false
+		return
 	if _exit_skip_requested:
 		_stop_exit_tweens()
 		_restore_hearing_state()
@@ -6613,12 +6877,17 @@ func _play_win_exit_sequence(allow_skip: bool = true) -> void:
 	_loss_exit_running = true
 	_exit_skip_allowed = allow_skip and not _online_mode
 	_exit_skip_requested = false
+	_win_exit_sequence += 1
+	var win_exit_sequence := _win_exit_sequence
 	await _run_win_exit_sequence()
+	if not _loss_exit_running or win_exit_sequence != _win_exit_sequence:
+		return
 	_finish_exit_sequence()
 	_trace_exit_stage("win_finished")
 
 
 func _run_win_exit_sequence() -> void:
+	var win_generation := _match_generation
 	_interrupt_journal()
 	_trace_exit_stage("win_begin")
 	end_buttons.visible = false
@@ -6633,11 +6902,23 @@ func _run_win_exit_sequence() -> void:
 		loss_player_view_return_duration + loss_camera_approach_duration
 	)
 	loss_exit_started.emit(music_fade_duration)
+	var use_shotgun := false
+	if is_instance_valid(shotgun_finisher) and shotgun_finisher.can_offer():
+		var previous_skip_allowed := _exit_skip_allowed
+		_exit_skip_allowed = false
+		use_shotgun = await shotgun_finisher.choose_weapon()
+		if not _loss_exit_running or win_generation != _match_generation:
+			return
+		_exit_skip_allowed = previous_skip_allowed and not use_shotgun
 	await _return_camera_to_player_view()
-	if _exit_skip_requested:
+	if _exit_skip_requested or not _loss_exit_running or win_generation != _match_generation:
 		return
 	await _move_camera_to_loss_view()
-	if _exit_skip_requested:
+	if _exit_skip_requested or not _loss_exit_running or win_generation != _match_generation:
+		return
+
+	if use_shotgun:
+		await shotgun_finisher.play()
 		return
 
 	# Das Back-Asset ist ein echtes First-Person-Viewmodel und fährt von unten
@@ -6943,6 +7224,7 @@ func _restore_hearing_state() -> void:
 
 
 func _exit_tree() -> void:
+	_exiting_tree = true
 	if _character_creation_paused_tree:
 		get_tree().paused = false
 		_character_creation_paused_tree = false

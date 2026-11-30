@@ -81,6 +81,8 @@ func open_dialog() -> bool:
 	if not _can_open() or sentences.is_empty():
 		return false
 	var count := sentences.size()
+	if _last_sentence_index >= count:
+		_last_sentence_index = -1
 	var next_index := _rng.randi_range(0, count - (2 if _last_sentence_index >= 0 and count > 1 else 1))
 	if count > 1 and _last_sentence_index >= 0 and next_index >= _last_sentence_index:
 		next_index += 1
@@ -103,6 +105,8 @@ func open_dialog() -> bool:
 
 
 func _get_sentences() -> Array[String]:
+	if CollectionManager.get_amount("repair_bot") > 0 and not CollectionManager.has_discovered_card(CollectionManager.BASEMENT_KEY_ID) and not CollectionManager.has_area_access("basement"):
+		return CONTENT.REPAIR_BOT_HINTS
 	return CONTENT.SENTENCES
 
 

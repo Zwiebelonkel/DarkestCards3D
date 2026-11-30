@@ -1,0 +1,240 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+CardDatabase geladen: 123 Karten
+PASS no gun is equipped or displayed in the inventory
+PASS authored fists start hidden
+PASS the real story result settles before weapon selection
+PASS the fixture uses actual saved ownership
+PASS without shotgun ownership a story win retains its pistol exit
+PASS unowned win raises the original pistol
+PASS ordinary pistol victory can still be skipped
+PASS the actual ritual saves shotgun ownership
+PASS owned shotgun stays out of the inventory and hub view
+PASS shotgun unlock survives reload
+PASS the real story result settles before weapon selection
+PASS the fixture uses actual saved ownership
+PASS every owned story victory automatically offers a weapon choice
+PASS Space cannot skip or accidentally choose a weapon
+PASS weapon-choice input cannot activate the clicker
+PASS pistol choice uses the previous win cinematic
+PASS pistol choice never raises the shotgun
+PASS the real story result settles before weapon selection
+PASS the fixture uses actual saved ownership
+PASS choosing pistol does not consume ownership or remember the previous choice
+PASS shotgun choice starts the 3D weapon raise
+PASS the shotgun replaces the pistol viewmodel
+PASS the shotgun fires before Satan falls
+PASS one shot starts the looping Panic pose without dialogue
+PASS the fall and initial punches have no conversation
+PASS the camera runs around the table after the fall
+PASS the camera arrives over Satan and raises the authored fists
+PASS Satan lies directly on the authored hospital floor
+PASS both the sprite plane and its material remain completely flat
+PASS fallen Satan uses a floor-aligned, looping Panic sprite
+PASS frame one is the visible idle pose
+PASS the ending requires three phases of ten punches
+PASS the floor pool uses the requested blood.png
+PASS blood stays above the floor and underneath Satan
+PASS the blood pool lies flat with Satan
+PASS blood grows slowly without requiring a punch
+PASS idle fists float gently up and down within their small movement range
+PASS floating preserves the authored idle frame
+PASS the real hit count selects Panic 1
+PASS Panic 1 loops both authored frames
+PASS Panic 1 has its matching emission map
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic 1 visibly trembles within its own amplitude
+PASS first real Space press selects the left punch
+PASS each hit immediately pulls the camera a short distance toward Satan
+PASS each real punch creates blood and enlarges the pool
+PASS the first hit starts a light blood border
+PASS the real punch also sprays six droplets onto the screen
+PASS ending blood emits across the face instead of a single point
+PASS ordinary blood bursts retain their original point emitter
+PASS the existing BloodBurst effect emits from the hit
+PASS blood bursts originate at Satan's face
+PASS each punch briefly increases blur by only a minimal amount
+PASS holding Space and repeated keydown events cannot add punches
+PASS held keys cannot create additional blood bursts
+PASS held keys cannot add screen splashes
+PASS held keys cannot strengthen the blood border
+PASS inactivity returns the fists to frame one
+PASS a later punch can follow a completely expired blood burst
+PASS the camera quickly returns to its exact resting pose after a hit
+PASS the short blur pulse restores the precise previous value
+PASS the cumulative border stays visible between hits without fading
+PASS the next distinct Space press selects the right punch
+PASS each additional punch strengthens the border
+PASS finisher input cannot open the journal or skip
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS the current Panic phase lasts until the tenth hit
+PASS rapid presses alternate the correct hand
+PASS the real hit count selects Panic 2
+PASS Panic 2 loops both authored frames
+PASS Panic 2 has its matching emission map
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic 2 visibly trembles within its own amplitude
+PASS each later Panic phase trembles more strongly
+PASS offline pause freezes Panic trembling
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS the current Panic phase lasts until the tenth hit
+PASS rapid presses alternate the correct hand
+PASS the real hit count selects Panic 3
+PASS Panic 3 loops both authored frames
+PASS Panic 3 has its matching emission map
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic trembling stays in the sprite plane
+PASS Panic 3 visibly trembles within its own amplitude
+PASS each later Panic phase trembles more strongly
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS rapid presses alternate the correct hand
+PASS the twenty-eighth hit interrupts Panic 3 while Satan is alive
+PASS rapid alternating punches each create exactly one burst
+PASS rapid punches each add one screen splash within a fixed budget
+PASS rapid hits preserve the original blur baseline without accumulating strength
+PASS rapid punches cannot accumulate camera movement
+PASS the existing NPC panel opens for the plea
+PASS Satan delivers the first requested line
+PASS Satan then delivers the second requested line
+PASS both choices appear inside the dialogue panel after the final line
+PASS the choices have the requested labels
+PASS rapid Space and Escape cannot bypass or accept the mercy choice
+PASS the player stops punching and the camera settles for the plea
+PASS continue dismisses the dialogue and restores punching
+PASS continuing keeps the count and hand alternation with no repeated plea
+PASS the twenty-ninth hit still shows Panic 3
+PASS the final punch starts the authored Kill sheet
+PASS the Kill animation plays once
+PASS hit thirty starts the new two-frame Kill animation at frame zero
+PASS Kill completely stops the Panic trembling
+PASS the final punch returns the camera before the Kill animation
+PASS the final punch also emits blood and the pool has visibly grown
+PASS the thirty-hit finisher retains its per-hit blood particle budget
+PASS the second Kill frame is shown before the camera stands up
+PASS after the Kill animation the camera stands up on Satan's side
+PASS the hands leave the screen for the role reversal
+PASS the newly upright camera waits at an empty seat before newPlayer appears
+PASS the short pause holds the camera still with no new player
+PASS a new player rises after the camera reaches the opposite seat
+PASS newPlayer uses only face 1 from player/faces
+PASS the new player has white eyes and no hat or extra costume
+PASS only the white eye pixels emit light while the silhouette remains black
+PASS the upright camera occupies the opposite side of the table
+PASS the new player visibly rises from underneath the table
+PASS the role-reversed intro starts once the new player is seated
+PASS the new player sits across the table from the new viewpoint
+PASS the returning intro names the player using their Steam persona
+PASS the intro is spoken from the player's new seat
+PASS the ending reuses original intro line 1
+PASS the ending reuses original intro line 2
+PASS the ending reuses original intro line 3
+PASS the ending reuses original intro line 4
+PASS the ending reuses original intro line 5
+PASS the full role-reversed intro ends on the ending screen
+PASS all Kill frames finish before the ending
+PASS completion is stored in this save slot
+PASS the kill ending is stored separately from mercy
+PASS the ending hides weapons and normal match controls
+PASS the completed story flag survives reload
+PASS blood bursts free themselves after playback
+PASS reset restores Satan's normal hierarchy and billboard
+PASS reset removes the pool, particles and floating motion
+PASS reset clears the cumulative blood border
+PASS reset also removes every falling screen droplet
+PASS reset also cancels the punch camera impulse
+PASS reset clears Panic phase and restores the sprite's original pose
+PASS reset removes the ending dialogue and new player
+PASS the real story result settles before weapon selection
+PASS the fixture uses actual saved ownership
+PASS a fresh victory can reach the mercy branch
+PASS the plea is offered again on a later victory
+PASS mercy starts the white fade
+PASS mercy fades gradually to white
+PASS mercy reaches its white ending
+PASS mercy stops all hits in Panic 3 and never kills Satan or summons the new player
+PASS mercy also stops the sprite trembling
+PASS the mercy ending is fully white
+PASS mercy is saved without recording Satan as killed
+PASS the mercy ending survives profile reload
+PASS the real story result settles before weapon selection
+PASS the fixture uses actual saved ownership
+PASS the non-Steam fixture reaches the real finisher
+PASS the fallback fixture reaches the mercy decision
+PASS continue remains available after a previous mercy ending
+PASS the role-reversed intro also works without a Steam persona
+PASS without a Steam name the speaker is Du
+PASS losing focus cannot silently skip the final conversation
+PASS reset during the intro removes its actor, panel and voice
+PASS interrupting the final conversation releases the cinematic locks
+PASS the real story result settles before weapon selection
+PASS the fixture uses actual saved ownership
+PASS a later win offers a fresh weapon choice
+PASS cancellation fixture reaches the actual fall
+PASS reset during the fall retires the cinematic and releases the input locks
+PASS a cancelled flight cannot reappear as fists or an ending
+PASS online victories never offer the story finisher
+PASS training never offers the story finisher
+PASS a loss never offers a weapon choice
+PASS both endings omit the defeated line and extra button
+PASS kill ending reaches the actual credits scene
+PASS the ending branch is saved before opening credits
+PASS the existing credits begin their ending music
+PASS both endings omit the defeated line and extra button
+PASS mercy ending reaches the actual credits scene
+PASS the ending branch is saved before opening credits
+PASS the existing credits begin their ending music
+SHOTGUN_FINISHER_TESTS: PASS (234 checks)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2378)

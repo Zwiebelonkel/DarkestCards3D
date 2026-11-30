@@ -5,9 +5,21 @@ signal microphone_test_state_changed(is_active: bool)
 signal presentation_settings_changed
 signal cheat_rarities_changed
 signal character_appearance_changed
+signal graphics_settings_changed
 
 const CONFIG_PATH := "user://settings.cfg"
 const SECTION := "settings"
+const GRAPHICS_QUALITY_SCRIPT := preload("res://scripts/graphics/GraphicsQuality.gd")
+# These defaults preserve the existing project rendering and authored effects.
+const GRAPHICS_DEFAULTS := {
+	"texture_resolution": 0, "shadow_quality": 3, "anti_aliasing": 0,
+	"ambient_occlusion": false, "glow": true, "volumetric_fog": true,
+}
+const GRAPHICS_PRESETS := [
+	{"scale_3d": 0.65, "texture_resolution": 3, "shadow_quality": 0, "anti_aliasing": 1, "ambient_occlusion": false, "glow": false, "volumetric_fog": false},
+	{"scale_3d": 0.85, "texture_resolution": 2, "shadow_quality": 2, "anti_aliasing": 2, "ambient_occlusion": false, "glow": true, "volumetric_fog": false},
+	{"scale_3d": 1.0, "texture_resolution": 0, "shadow_quality": 3, "anti_aliasing": 0, "ambient_occlusion": false, "glow": true, "volumetric_fog": true},
+]
 
 const DEFAULT_FRAME_LIMIT := 60
 const DEFAULT_LANGUAGE := "de"
@@ -33,6 +45,10 @@ var fullscreen := DEFAULT_FULLSCREEN
 var damage_numbers_enabled := DEFAULT_DAMAGE_NUMBERS_ENABLED
 var turn_arrows_enabled := DEFAULT_TURN_ARROWS_ENABLED
 var scale_3d := DEFAULT_SCALE_3D
+var graphics_options: Dictionary = GRAPHICS_DEFAULTS.duplicate()
+var vsync_enabled := true
+var show_fps := false
+var _graphics_quality: Node
 var master_volume := DEFAULT_MASTER_VOLUME
 var music_volume := DEFAULT_MUSIC_VOLUME
 var sfx_volume := DEFAULT_SFX_VOLUME
@@ -47,8 +63,14 @@ var _cheat_enabled_rarities: Array[String] = CardDatabase.REWARD_RARITIES.duplic
 
 
 func _ready() -> void:
+	_graphics_quality = GRAPHICS_QUALITY_SCRIPT.new()
+	_graphics_quality.name = "GraphicsQuality"
+	add_child(_graphics_quality)
 	load_settings()
 	apply_settings()
+	var fps_overlay := preload("res://scripts/ui/FpsOverlay.gd").new()
+	fps_overlay.name = "FpsOverlay"
+	add_child(fps_overlay)
 
 
 func get_character_appearance() -> Dictionary:
@@ -95,6 +117,66 @@ func set_scale_3d(value: float) -> void:
 	scale_3d = clampf(value, 0.5, 2.0)
 	get_tree().root.scaling_3d_scale = scale_3d
 	save_settings()
+	graphics_settings_changed.emit()
+
+
+func set_graphics_option(option: String, value: Variant) -> void:
+	if not GRAPHICS_DEFAULTS.has(option):
+		return
+	graphics_options[option] = _sanitize_graphics_option(option, value)
+	_apply_graphics_options()
+	save_settings()
+	graphics_settings_changed.emit()
+
+
+func set_vsync_enabled(enabled: bool) -> void:
+	vsync_enabled = enabled
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if enabled else DisplayServer.VSYNC_DISABLED)
+	save_settings()
+	graphics_settings_changed.emit()
+
+
+func set_show_fps(enabled: bool) -> void:
+	show_fps = enabled
+	save_settings()
+	graphics_settings_changed.emit()
+
+
+func set_graphics_preset(index: int) -> void:
+	if index < 0 or index >= GRAPHICS_PRESETS.size():
+		return
+	var preset: Dictionary = GRAPHICS_PRESETS[index]
+	scale_3d = float(preset["scale_3d"])
+	get_tree().root.scaling_3d_scale = scale_3d
+	for option: String in GRAPHICS_DEFAULTS:
+		graphics_options[option] = preset[option]
+	_apply_graphics_options()
+	save_settings()
+	graphics_settings_changed.emit()
+
+
+func get_graphics_preset() -> int:
+	for index in range(GRAPHICS_PRESETS.size()):
+		var preset: Dictionary = GRAPHICS_PRESETS[index]
+		var matches := is_equal_approx(scale_3d, float(preset["scale_3d"]))
+		for option: String in GRAPHICS_DEFAULTS:
+			matches = matches and graphics_options[option] == preset[option]
+		if matches:
+			return index
+	return GRAPHICS_PRESETS.size()
+
+
+func _sanitize_graphics_option(option: String, value: Variant) -> Variant:
+	if GRAPHICS_DEFAULTS[option] is bool:
+		return value if value is bool else GRAPHICS_DEFAULTS[option]
+	if not (value is int or value is float) or not is_finite(float(value)):
+		return GRAPHICS_DEFAULTS[option]
+	return clampi(int(value), 0, {"texture_resolution": 3, "shadow_quality": 4, "anti_aliasing": 5}[option])
+
+
+func _apply_graphics_options() -> void:
+	if is_instance_valid(_graphics_quality):
+		_graphics_quality.configure(graphics_options)
 
 
 func set_damage_numbers_enabled(enabled: bool) -> void:
@@ -209,12 +291,15 @@ func apply_settings() -> void:
 	Engine.max_fps = frame_limit
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	get_tree().root.scaling_3d_scale = scale_3d
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED)
+	_apply_graphics_options()
 	_set_bus_volume("Master", master_volume)
 	_set_bus_volume("Music", music_volume)
 	_set_bus_volume("SFX", sfx_volume)
 	_set_bus_volume("SatanVoice", satan_voice_volume, MAX_SATAN_VOICE_VOLUME)
 	satan_voice_settings_changed.emit()
 	presentation_settings_changed.emit()
+	graphics_settings_changed.emit()
 
 
 func load_settings() -> void:
@@ -224,6 +309,9 @@ func load_settings() -> void:
 	# profile) always restore the original visible presentation.
 	damage_numbers_enabled = DEFAULT_DAMAGE_NUMBERS_ENABLED
 	turn_arrows_enabled = DEFAULT_TURN_ARROWS_ENABLED
+	graphics_options = GRAPHICS_DEFAULTS.duplicate()
+	vsync_enabled = true
+	show_fps = false
 	var config := ConfigFile.new()
 	if config.load(CONFIG_PATH) != OK:
 		_load_cheat_rarities(CardDatabase.REWARD_RARITIES)
@@ -237,7 +325,11 @@ func load_settings() -> void:
 	fullscreen = bool(config.get_value(SECTION, "fullscreen", fullscreen))
 	damage_numbers_enabled = bool(config.get_value(SECTION, "damage_numbers_enabled", DEFAULT_DAMAGE_NUMBERS_ENABLED))
 	turn_arrows_enabled = bool(config.get_value(SECTION, "turn_arrows_enabled", DEFAULT_TURN_ARROWS_ENABLED))
-	scale_3d = float(config.get_value(SECTION, "scale_3d", scale_3d))
+	scale_3d = clampf(float(config.get_value(SECTION, "scale_3d", DEFAULT_SCALE_3D)), 0.5, 2.0)
+	vsync_enabled = bool(config.get_value(SECTION, "vsync_enabled", true))
+	show_fps = bool(config.get_value(SECTION, "show_fps", false))
+	for option: String in GRAPHICS_DEFAULTS:
+		graphics_options[option] = _sanitize_graphics_option(option, config.get_value(SECTION, option, GRAPHICS_DEFAULTS[option]))
 	master_volume = float(config.get_value(SECTION, "master_volume", master_volume))
 	music_volume = float(config.get_value(SECTION, "music_volume", music_volume))
 	sfx_volume = float(config.get_value(SECTION, "sfx_volume", sfx_volume))
@@ -266,6 +358,10 @@ func save_settings() -> void:
 	config.set_value(SECTION, "turn_arrows_enabled", turn_arrows_enabled)
 	config.set_value(SECTION, "cheat_enabled_rarities", _cheat_enabled_rarities)
 	config.set_value(SECTION, "scale_3d", scale_3d)
+	config.set_value(SECTION, "vsync_enabled", vsync_enabled)
+	config.set_value(SECTION, "show_fps", show_fps)
+	for option: String in GRAPHICS_DEFAULTS:
+		config.set_value(SECTION, option, graphics_options[option])
 	config.set_value(SECTION, "master_volume", master_volume)
 	config.set_value(SECTION, "music_volume", music_volume)
 	config.set_value(SECTION, "sfx_volume", sfx_volume)
@@ -286,6 +382,9 @@ func reset_to_defaults(save_after_reset := true) -> void:
 	damage_numbers_enabled = DEFAULT_DAMAGE_NUMBERS_ENABLED
 	turn_arrows_enabled = DEFAULT_TURN_ARROWS_ENABLED
 	scale_3d = DEFAULT_SCALE_3D
+	graphics_options = GRAPHICS_DEFAULTS.duplicate()
+	vsync_enabled = true
+	show_fps = false
 	master_volume = DEFAULT_MASTER_VOLUME
 	music_volume = DEFAULT_MUSIC_VOLUME
 	sfx_volume = DEFAULT_SFX_VOLUME

@@ -1,9 +1,9 @@
 extends Sprite3D
 
 ## Private, transparent 3D view keeps the eye above the camera-mounted tray.
-const EYE := preload("res://assets/environments/props/eye/eye.glb")
+const EYE := preload("res://scenes/props/story_items/JesterEye.tscn")
 var model_scene: PackedScene = EYE
-var normalize_model := false
+var normalize_model := true
 var eye: Node3D
 var viewport: SubViewport
 

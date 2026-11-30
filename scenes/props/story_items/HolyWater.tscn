@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environments/props/holyWater/holywater.glb" id="model"]
+[ext_resource type="Material" path="res://scenes/props/story_items/HolyWater_material_0.tres" id="material_0"]
+[ext_resource type="Material" path="res://scenes/props/story_items/HolyWater_material_1.tres" id="material_1"]
+
+[node name="HolyWater" type="Node3D"]
+metadata/display_bounds = AABB(-0.330088, -0.314725, -0.375, 0.660176, 0.629451, 0.75)
+metadata/source_model = "res://assets/environments/props/holyWater/holywater.glb"
+
+[node name="Model" parent="." instance=ExtResource("model")]
+transform = Transform3D(0.338577, 0, 0, 0, 0.306855, -0.143089, 0, 0.143089, 0.306855, 0, -0.211873, -0.0803001)
+
+[node name="Cylinder" parent="Model" index="0"]
+surface_material_override/0 = ExtResource("material_0")
+surface_material_override/1 = ExtResource("material_1")
+
+[editable path="Model"]

@@ -12,6 +12,8 @@ const CLIPS := [
 ]
 const DIRECTIONS := [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.ZERO]
 const CLIP_GAP := 0.35
+const CLUE_NAMES := ["Pablo", "Trinity", "Stuart", "Hannah"]
+const NAME_POPUP := preload("res://scripts/ui/MdmaNamePopup.gd")
 
 var active := false
 var clue_index := -1
@@ -21,9 +23,13 @@ var _separator: AudioStreamPlayer
 var _crackle: AudioStreamPlayer
 var _delay: Timer
 var _distortion: AudioEffectDistortion
+var _name_popup: CanvasLayer
 
 
 func _ready() -> void:
+	_name_popup = NAME_POPUP.new()
+	_name_popup.name = "MdmaNamePopup"
+	add_child(_name_popup)
 	_voice = AudioStreamPlayer3D.new()
 	_voice.bus = &"SFX"
 	_voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
@@ -87,12 +93,17 @@ func _play_next() -> void:
 	clue_index = (clue_index + 1) % CLIPS.size()
 	var direction: Vector3 = DIRECTIONS[clue_index]
 	if clue_index == CLIPS.size() - 1:
+		_name_popup.clear()
 		_separator.stream = CLIPS[clue_index]
 		_separator.play()
 	else:
 		_voice.position = direction * 2.0
 		_voice.stream = CLIPS[clue_index]
 		_voice.play()
+		# Driven by playback, never by the SFX/Master volume or effect strength.
+		# Leave a brief blank before the next clue; the separator has no name.
+		_name_popup.show_name(CLUE_NAMES[clue_index],
+			_voice.stream.get_length() / _voice.pitch_scale + CLIP_GAP - 0.04)
 	clue_started.emit(clue_index, direction)
 
 
@@ -104,6 +115,8 @@ func _queue_next() -> void:
 func stop() -> void:
 	active = false
 	set_process(false)
+	if is_instance_valid(_name_popup):
+		_name_popup.clear()
 	if is_instance_valid(_delay):
 		_delay.stop()
 		_voice.stop()

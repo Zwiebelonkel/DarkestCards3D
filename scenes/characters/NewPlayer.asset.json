@@ -1,0 +1,29 @@
+{
+  "schema_version": 2,
+  "profile": "prop",
+  "asset_name": "New arrival after Satan's death",
+  "scene": "res://scenes/characters/NewPlayer.tscn",
+  "origin": "center of the supplied 64x64 face sprite",
+  "forward": "+Z, billboarded toward the camera",
+  "pixel_size_m": 0.0195,
+  "runtime_scale": "inherits the original Satan world scale",
+  "placement_table_local": [0.0, 1.05, 2.85],
+  "rise_m": 3.0,
+  "pause_before_rise_s": 1.0,
+  "rise_duration_s": 1.1,
+  "style_references": [
+    {"path": "res://assets/characters/player/faces/1.png", "reason": "Exact requested face and silhouette; no hat or mouth overlay."},
+    {"path": "res://assets/characters/satan/eye_glow.tres", "reason": "Nearest sampling, alpha scissor, white emission multiplied by an eye mask, no specular reflections."},
+    {"path": "res://scripts/rooms/AngelDialogue.gd", "reason": "Existing NPC panel, typewriter, voice and swipe presentation."},
+    {"path": "res://scripts/main/SatanGreeting.gd", "reason": "Shared canonical five-line introductory dialogue."}
+  ],
+  "budgets": {"nodes": 1, "sprite_instances": 1, "generated_sprite_triangles": 2, "unique_materials": 1, "collision_shapes": 0, "lights": 0, "particles": 0},
+  "collision": {"required": false, "strategy": "Cinematic actor; no navigation or interaction target."},
+  "review": {"required_views": ["empty-seat-pause", "new-player-rising", "intro-line-0", "intro-without-steam"]},
+  "notes": [
+    "Depth testing stays enabled so the tabletop occludes the rising lower body.",
+    "White emission uses multiplication; black body and transparent pixels emit no light.",
+    "The existing collection-room halo is background scenery, not a hat attached to this actor.",
+    "Reset removes the actor and scripted dialogue; scene routes and navigation stay unchanged."
+  ]
+}

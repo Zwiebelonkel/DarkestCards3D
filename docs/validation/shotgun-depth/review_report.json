@@ -1,0 +1,17 @@
+{
+  "change": "Restored depth testing on the runtime shotgun mesh material; retained the authored flash overlay.",
+  "date": "2026-11-20",
+  "engine": "Godot 4.4.1 Forward+ Vulkan",
+  "validation": "Real story win, weapon choice via GUI, raise, aim, shot and recoil, then menu cleanup in isolated copied project with Dummy audio.",
+  "checks": 5,
+  "failures": 0,
+  "engine_errors": 0,
+  "screenshots_reviewed": [
+    "raise-middle",
+    "aim",
+    "shot",
+    "recoil"
+  ],
+  "fixture_note": "Baseline Main setup emitted unrelated CharacterAppearance compressed-image errors. Only the temporary fixture was adapted to decompress face/mouth/hat images before CPU access; subsequent render completed without errors. Production CharacterAppearance was untouched.",
+  "excluded": "Live Steam and exported builds were not tested."
+}

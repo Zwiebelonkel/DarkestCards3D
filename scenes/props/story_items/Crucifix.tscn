@@ -1,0 +1,40 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environments/props/cruzifix/cross.glb" id="model"]
+[ext_resource type="Material" path="res://scenes/props/story_items/Crucifix_material_0.tres" id="material_0"]
+[ext_resource type="Material" path="res://scenes/props/story_items/Crucifix_material_1.tres" id="material_1"]
+[ext_resource type="Material" path="res://scenes/props/story_items/Crucifix_material_2.tres" id="material_2"]
+
+[node name="Crucifix" type="Node3D"]
+metadata/display_bounds = AABB(-0.375, -0.495555, -0.0327638, 0.75, 0.991111, 0.0655275)
+metadata/source_model = "res://assets/environments/props/cruzifix/cross.glb"
+
+[node name="Model" parent="." instance=ExtResource("model")]
+transform = Transform3D(0.204115, 0, 0, 0, -8.92214e-09, -0.204115, 0, 0.204115, -8.92214e-09, 0, -0.00556092, -0.0327638)
+
+[node name="cross" parent="Model" index="1"]
+surface_material_override/0 = ExtResource("material_0")
+surface_material_override/1 = ExtResource("material_1")
+
+[node name="ruby" parent="Model/cross" index="0"]
+surface_material_override/0 = ExtResource("material_2")
+
+[node name="ruby_001" parent="Model/cross" index="1"]
+surface_material_override/0 = ExtResource("material_2")
+
+[node name="ruby_002" parent="Model/cross" index="2"]
+surface_material_override/0 = ExtResource("material_2")
+
+[node name="ruby_003" parent="Model/cross" index="3"]
+surface_material_override/0 = ExtResource("material_2")
+
+[node name="ruby_004" parent="Model/cross" index="4"]
+surface_material_override/0 = ExtResource("material_2")
+
+[node name="ruby_005" parent="Model/cross" index="5"]
+surface_material_override/0 = ExtResource("material_2")
+
+[node name="ruby_006" parent="Model/cross" index="6"]
+surface_material_override/0 = ExtResource("material_2")
+
+[editable path="Model"]

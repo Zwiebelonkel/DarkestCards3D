@@ -16,7 +16,7 @@ focus tween and restore position, orientation and the standard field of view.
 - 100 levels in a scrolling path. At most ten level buttons intersect the viewport, including partial rows while scrolling.
 - Only level 1 starts unlocked. Winning level N unlocks N+1 and changes that connection to a solid line. Completed levels can be replayed.
 - Uses the existing AI, combat cards, effects, opening hand, event cards, and normal deck size.
-- Enemy decks progress from common cards to a mix of increasingly rare real combat cards, retaining their innate effects. At level N, each card has `1 + round(0.95 × (N − 1))` attack and `3 + round(1.9 × (N − 1))` defense. Growth is 5% gentler, from 1 attack / 3 defense to 95 attack / 191 defense at level 100. Player upgrades never affect these templates.
+- Enemy decks retain native effects and their authored attack/defense proportions. Total-stat bands before campaign growth are Common 4–6, Uncommon 8–10, Rare 12–14, Epic 17–19, Legendary 23–25, Mythic 30–32 and Exotic 38–40. Add `floor(0.35 × (N - 1))` total points at story level N. Native strength supplies the small variation inside each band. At the same level every higher rarity has a strictly higher total, while attackers, tanks and zero-attack Eggs keep distinct profiles. Level 10 totals are 7–17 across its rarity mix; level 100 totals are 46–74. Player upgrades never affect these templates.
 - Rarity percentages interpolate between the milestones below. Evenly spaced quantiles allocate the mix to the requested deck size, making replays consistent and rarity thresholds nondecreasing as levels rise. Combat shuffles the deck before dealing. Secret discovery cards, events and special cards are excluded; missing rarity pools are removed before normalizing.
 
 | Level | Common | Uncommon | Rare | Epic | Legendary | Mythic | Exotic |
@@ -28,9 +28,9 @@ focus tween and restore position, orientation and the standard field of view.
 | 80 | 0% | 5% | 15% | 30% | 30% | 15% | 5% |
 | 100 | 0% | 0% | 5% | 15% | 30% | 30% | 20% |
 
-- Each victory grants `50 + 10 × (N − 1)` XP and `5 + (N − 1)` coins before existing permanent bonuses. Replays grant the same rewards. Draws and losses grant nothing.
+- Each victory grants `50 + 10 × (N − 1)` XP and `5 + (N − 1)` coins before existing permanent bonuses. Replays grant the same rewards. Losses grant one third of the level’s win coins and no XP; draws grant nothing. Fractional cents are carried across rewards and reloads. Losses never unlock levels, rescue NPCs or queue victory packages.
 - Completion and rewards are saved together in the active slot's `currency.cfg`, under `story/completed_level`. Old saves default to zero completed levels. Slot switching and reset use the existing profile lifecycle.
-- A failed save rolls back both rewards and completion. The result screen offers another attempt through Exit. Duplicate result callbacks cannot pay twice.
+- A failed win or loss save rolls back rewards and any completion changes. The result screen offers another attempt through Exit. Duplicate result callbacks cannot pay twice.
 
 ## Training
 
@@ -49,8 +49,8 @@ Online transport, RPCs, combat resolution, and reward amounts are unchanged. Onl
 ## Verification
 
 The focused `story_rarity_test.tscn` suite checks all 100 levels at deck sizes 1,
-5 and 20, rarity progression, native effects, unchanged stats/catalog, repeatable
-decks and invalid inputs. It passed 13,105 checks on Godot 4.4.1. Run it through
+5 and 20, rarity progression, native effects, varied stat profiles, rarity ordering, gentle growth, an unchanged catalog, repeatable
+decks and invalid inputs. It passed 27,286 checks on Godot 4.4.1. Run it through
 the isolated runner below with `-TestScene 'res://tests/story_rarity_test.tscn'`
 and `-SuccessMarker 'STORY_RARITY_TESTS: PASS'`.
 
@@ -60,4 +60,12 @@ and `-SuccessMarker 'STORY_RARITY_TESTS: PASS'`.
 
 The isolated test covers all level strengths, locks, saves, slot switching/reset, failed saves, projected mouse-wheel input, keyboard deck selection, both setup steps, upgraded and native effects, real damage, unchanged profile files during training, restart, and host/client reward isolation. Camera tests check position, rotation, field of view, and tween release when leaving or starting matches during focus transitions. Screenshots are written to the printed temporary project directory. A live two-client Steam session is still needed to verify the external Steam service end to end.
 
-Validation on Godot 4.4.1: the rendered offline suite passed 2,299 checks. Screen input, fusion workbench, journal content, offline exit, and network lifecycle suites also passed. The wall-focus suite still expects seven cards although its fixture creates eight distinct cards; its three count assertions fail. The minimal progression runner lacks existing SaveSlots, CardUpgradeManager, EventDeck, and cat-image dependencies and cannot compile. These broader fixture limitations are separate from the passing offline suite.
+Validation on Godot 4.4.1: the rendered offline suite passed 2,300 checks with the new stat bands and loss reward. Screen input, fusion workbench, journal content, offline exit, and network lifecycle suites also passed. The wall-focus suite still expects seven cards although its fixture creates eight distinct cards; its three count assertions fail. The minimal progression runner lacks existing SaveSlots, CardUpgradeManager, EventDeck, and cat-image dependencies and cannot compile. These broader fixture limitations are separate from the passing offline suite.
+
+`shiny_balancing_test.tscn` covers Shiny on both rows, independent source ages,
+partial arrival turns, additive team stats, preserved damage, death, theft,
+snapshot idempotence, fresh setup, real two-turn transitions and cleanup.
+It also checks one-third Story loss payments, fractional-cent reloads, failed
+save rollback, training isolation and duplicate result callbacks. Run with
+`SHINY_BALANCING_TESTS: PASS` in the isolated match-feature fixture.
+The focused suite passes 52 checks; the complete combat effect audit passes 321.

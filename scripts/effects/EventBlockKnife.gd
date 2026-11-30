@@ -10,6 +10,7 @@ const SOURCE_TIP := Vector3(-0.067996, -0.000402, -2.664965)
 enum Phase { INACTIVE, ENTERING, PINNED, LEAVING }
 
 @onready var motion: Node3D = $PinMotion
+@onready var sound: AudioStreamPlayer3D = $Sound
 var phase := Phase.INACTIVE
 var _active := false
 var _elapsed := 0.0
@@ -23,6 +24,7 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	sound.stop()
 	_active = false
 	phase = Phase.INACTIVE
 	_elapsed = 0.0
@@ -74,9 +76,12 @@ func sync(turns: int, concealed: bool, animate: bool = true) -> void:
 
 
 func _process(delta: float) -> void:
+	var previous_elapsed := _elapsed
 	_elapsed += delta
 	if phase == Phase.ENTERING:
 		_apply_entry(_elapsed)
+		if previous_elapsed < ENTRY_DURATION and _elapsed >= ENTRY_DURATION and visible:
+			sound.play()
 		if _elapsed >= ENTRY_DURATION + SETTLE_DURATION:
 			phase = Phase.PINNED
 			motion.transform = Transform3D.IDENTITY

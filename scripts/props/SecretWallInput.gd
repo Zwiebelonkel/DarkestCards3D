@@ -72,14 +72,16 @@ func _submit(text: String) -> void:
 		return
 	var instance := CollectionManager.redeem_wall_secret(text)
 	if instance.is_empty():
-		if text.strip_edges().to_lower() == "dman" and CollectionManager.has_discovered_card("dman"):
+		var command := text.strip_edges()
+		var already_found := (command.to_lower() == "dman" and CollectionManager.has_discovered_card("dman")) or (command == CollectionManager.BASEMENT_TERMINAL_CODE and CollectionManager.has_discovered_card(CollectionManager.BASEMENT_KEY_ID))
+		if already_found:
 			status.text = Localization.text("Bereits entdeckt.")
 		else:
 			status.text = Localization.text("Keine Antwort.")
 		return
 	entry.clear()
 	entry.release_focus()
-	status.text = "DMAN"
+	status.text = Localization.text(str(CardDatabase.get_card(str(instance.get("card_id", ""))).get("name", "")))
 	_reveal_card = REVEAL.play(self, instance, camera, global_position)
 	entry.editable = false
 

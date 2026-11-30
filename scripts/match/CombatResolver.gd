@@ -46,10 +46,14 @@ static func get_damage_after_armor(defender: Card3D, raw_damage: int) -> int:
 ## Return restores health after the hit, so its damage is measured before
 ## revival and its restored HP is reported separately. Last Stand prevents
 ## the final point of damage instead.
-static func apply_damage_with_survival(defender: Card3D, damage: int) -> Dictionary:
+static func apply_damage_with_survival(defender: Card3D, damage: int, count_hit: bool = false) -> Dictionary:
 	if damage <= 0 or defender.is_dead():
 		return {"damage": 0, "died": defender.is_dead(), "shield_blocked": false, "survival_effect": "", "healed": 0}
 	var hp_before := defender.current_hp
+	# One damaging contact is one insurance hit, regardless of damage amount.
+	# Periodic ticks and the execute continuation leave count_hit disabled.
+	if count_hit and CardData.has_effect(defender.card_data, "insurance"):
+		defender.record_insurance_hit()
 	var died := defender.take_damage(damage)
 	var damage_taken := maxi(hp_before - defender.current_hp, 0)
 	var survival_effect := ""
@@ -62,7 +66,7 @@ static func apply_damage_with_survival(defender: Card3D, damage: int) -> Diction
 			healed = defender.current_hp
 		else:
 			damage_taken = maxi(hp_before - defender.current_hp, 0)
-	return {"damage": damage_taken, "died": died, "shield_blocked": false, "survival_effect": survival_effect, "healed": healed}
+	return {"damage": damage_taken, "died": died, "shield_blocked": false, "survival_effect": survival_effect, "healed": healed, "overkill": maxi(damage - hp_before, 0) if died else 0}
 
 
 static func apply_incoming_damage(defender: Card3D, raw_damage: int) -> Dictionary:
@@ -70,7 +74,7 @@ static func apply_incoming_damage(defender: Card3D, raw_damage: int) -> Dictiona
 		return apply_damage_with_survival(defender, 0)
 	if defender.consume_first_hit_shield():
 		return {"damage": 0, "died": false, "shield_blocked": true, "survival_effect": "", "healed": 0}
-	return apply_damage_with_survival(defender, get_damage_after_armor(defender, raw_damage))
+	return apply_damage_with_survival(defender, get_damage_after_armor(defender, raw_damage), true)
 
 static func heal_from_lifesteal(attacker: Card3D, damage_done: int) -> int:
 	var lifesteal := CardData.get_effect(attacker.card_data, "lifesteal")

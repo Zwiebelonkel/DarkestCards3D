@@ -92,12 +92,22 @@ func _run() -> void:
 	var effects_before := AudioServer.get_bus_effect_count(master)
 	var base_pitch: float = main.music.pitch_scale
 	var audio: Node3D = weed.mdma_audio
+	var popup: CanvasLayer = audio._name_popup
+	var sfx := AudioServer.get_bus_index("SFX")
+	var sfx_was_muted := AudioServer.is_bus_mute(sfx)
+	var sfx_volume := AudioServer.get_bus_volume_db(sfx)
+	AudioServer.set_bus_volume_db(sfx, -60.0)
+	AudioServer.set_bus_mute(sfx, true)
 	audio.clue_started.connect(func(index: int, direction: Vector3):
 		heard.append(index)
 		audio_events.append({"index": index, "direction": str(direction), "seconds": weed._effect_elapsed})
 		check(not (audio._voice.playing and audio._separator.playing), "clue recordings never overlap")
 		if index < 4:
 			check(audio._voice.position.is_equal_approx(direction * 2.0), "voice source matches its listener-relative direction")
+			check(popup.visible and popup.current_name == ["Pablo", "Trinity", "Stuart", "Hannah"][index],
+				"each real voice starts its matching name even with SFX muted at -60 dB")
+		else:
+			check(not popup.visible and popup.current_name.is_empty(), "the separator leaves no name on screen")
 	)
 	await move_pointer(pointer())
 	await click_real()
@@ -105,15 +115,25 @@ func _run() -> void:
 		and not weed.model.visible and weed.overlay.visible, "a real picked click saves consumption and starts the overlay")
 	check(weed._effect_material.shader.resource_path == "res://assets/shader/mdma.gdshader"
 		and not main.get_node("Hint1").visible and not main.get_node("EmptyRoom/hint2").visible,
-		"MDMA has its own shader and exclusively uses the spoken hint")
+		"MDMA has its own shader and does not reveal the weed/cocaine wall hints")
 	check(audio.active and audio._crackle.playing and audio._voice is AudioStreamPlayer3D and heard.is_empty(),
 		"subtle crackle begins while the positional hint waits for fade-in")
+	check(not popup.visible, "no name appears before the first voice")
 	check(AudioServer.get_bus_effect_count(master) == effects_before + 1
 		and AudioServer.get_bus_effect(master, 0) == hearing, "MDMA adds one owned lo-fi filter after the hearing filter")
 	await settle(0.7)
 	await capture("fade-in")
 	await settle(4.5)
 	check(heard == [0], "Pablo starts first after the five-second visual fade-in")
+	check(popup._letters.size() == 5 and popup.layer > weed.overlay.layer
+		and popup._word.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"the pixel name has separate letters above the screen effect and cannot block input")
+	var letters_wobble := false
+	if popup._letters.size() >= 2:
+		var letter_offset: Vector2 = popup._letters[0].position - popup._rest_positions[0]
+		var next_offset: Vector2 = popup._letters[1].position - popup._rest_positions[1]
+		letters_wobble = not letter_offset.is_equal_approx(next_offset)
+	check(letters_wobble, "neighboring letters wobble out of phase")
 	check(is_equal_approx(audio._distortion.drive, 0.1) and is_equal_approx(main.music.pitch_scale, base_pitch * 0.85)
 		and is_zero_approx(main.music._mix), "full MDMA adds gentle lo-fi and slows/lowers the original music to 85 percent")
 	await capture("active")
@@ -132,15 +152,21 @@ func _run() -> void:
 	var elapsed: float = weed._effect_elapsed
 	var position: float = audio._voice.get_playback_position()
 	var count := heard.size()
+	var popup_elapsed: float = popup.elapsed
+	var popup_position: Vector2 = popup._word.position
 	await settle(0.4)
 	check(is_equal_approx(weed._effect_elapsed, elapsed) and heard.size() == count
 		and absf(audio._voice.get_playback_position() - position) < 0.08,
 		"pause freezes the visual countdown and current voice recording")
+	check(is_equal_approx(popup.elapsed, popup_elapsed) and popup._word.position.is_equal_approx(popup_position),
+		"pause freezes the floating name together with the voice")
 	main.pause_menu.close()
 	var deadline := Time.get_ticks_msec() + 20000
 	while heard.size() < 7 and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	check(heard.slice(0, 7) == [0, 1, 2, 3, 4, 0, 1], "actual playback finishes Pablo, Trinity, Stuart, Hannah, separator, then repeats")
+	AudioServer.set_bus_mute(sfx, sfx_was_muted)
+	AudioServer.set_bus_volume_db(sfx, sfx_volume)
 	GameCurrency.load_currency()
 	check(GameCurrency.mdma_consumed and not GameCurrency.is_story_package_available("mdma"), "reload preserves the consumed package and separate use history")
 	weed._process(weed.effect_duration - weed._effect_elapsed - 2.5)
@@ -151,6 +177,8 @@ func _run() -> void:
 	check(not weed.active and not audio.active and not audio._voice.playing and not audio._separator.playing
 		and not audio._crackle.playing and audio._delay.is_stopped() and not weed.overlay.visible,
 		"expiry stops the visual, every recording, the crackle and future loop callbacks")
+	check(not popup.visible and popup.current_name.is_empty() and popup._letters.is_empty(),
+		"expiry immediately clears the name and all of its letters")
 	check(AudioServer.get_bus_effect_count(master) == effects_before
 		and AudioServer.get_bus_effect(master, effects_before - 1) == sentinel,
 		"expiry removes only the MDMA filter and preserves unrelated effects")
@@ -173,6 +201,7 @@ func _run() -> void:
 	await settle()
 	check(not audio.active and audio._delay.is_stopped() and weed.dropping,
 		"an admin replacement cancels the active trip and queued voice callbacks")
+	check(not popup.visible, "an admin replacement cannot leave a floating name behind")
 	check(await wait_landed() and weed._admin_package and weed.package_kind == "mdma",
 		"the admin path drops the selected MDMA model without advancing story progress")
 	await move_pointer(pointer())

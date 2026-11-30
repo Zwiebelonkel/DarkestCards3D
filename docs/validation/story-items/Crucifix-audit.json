@@ -1,0 +1,36 @@
+{
+  "failures": [],
+  "manifest": "res://scenes/props/story_items/Crucifix.asset.json",
+  "metrics": {
+    "bounds": {
+      "position": [
+        -0.375000238418579,
+        -0.49555578827858,
+        -0.0327638238668442
+      ],
+      "size": [
+        0.750000476837158,
+        0.991111516952515,
+        0.0655275881290436
+      ]
+    },
+    "collision_shapes": 0,
+    "collision_triangles": 0,
+    "concave_collision_shapes": 0,
+    "lights": 0,
+    "mesh_instances": 8,
+    "multimesh_buffer_floats": 0,
+    "multimesh_elements": 0,
+    "multimesh_instances": 0,
+    "multimesh_invalid_buffers": 0,
+    "multimesh_missing_custom_aabb": 0,
+    "nodes": 11,
+    "nonuniform_scales": 7,
+    "particles": 0,
+    "surfaces": 9,
+    "triangles": 2024,
+    "unique_materials": 3
+  },
+  "passed": true,
+  "target": "res://scenes/props/story_items/Crucifix.tscn"
+}

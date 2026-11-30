@@ -10,6 +10,7 @@ var book: Journal3D
 var known_id := ""
 var known_index := -1
 var _captured_tab_flip := false
+var _captured_reverse_flip := false
 
 
 func _ready() -> void:
@@ -37,7 +38,7 @@ func _run() -> void:
 	DeckManager.deck_instance_ids.clear()
 	DeckManager.starting_deck_indices.clear()
 	var catalog: Array = _chapter(CONTENT.build_chapters(), "collection")["entries"]
-	check(catalog.size() == CardDatabase.get_all_cards().size() and catalog.size() == 117 and catalog.all(func(entry: Dictionary): return str(entry["card_data"].get("category", "combat")) != "event"), "collection contains only the 117 collectible definitions and no event slots")
+	check(catalog.size() == CardDatabase.get_all_cards().size() and catalog.all(func(entry: Dictionary): return str(entry["card_data"].get("category", "combat")) != "event"), "collection contains all collectible definitions and no event slots")
 	for index in range(mini(Journal3D.COLLECTION_PAGE_SIZE, catalog.size())):
 		var data: Dictionary = catalog[index]["card_data"]
 		if CardData.is_combat_card(data) and CollectionManager.can_obtain_card(str(data["id"])):
@@ -90,10 +91,13 @@ func _run() -> void:
 	_check_spread()
 	check(book._collection_slots.size() == 18 and book._collection_rest_transforms.filter(func(pose: Transform3D): return pose.origin.x < 0).size() == 9 and book._collection_rest_transforms.filter(func(pose: Transform3D): return pose.origin.x > 0).size() == 9, "first spread has a three-by-three grid on each physical page")
 	await _capture("grid-rest")
+	await _check_tab_occlusion()
 	await _check_hover(known_index)
 	_wheel(MOUSE_BUTTON_WHEEL_DOWN)
+	await _wait_until(func(): return book.is_open())
 	check(book.index_page == 1 and book.entry_index == Journal3D.COLLECTION_PAGE_SIZE, "mouse wheel advances one complete grid spread")
 	_wheel(MOUSE_BUTTON_WHEEL_UP)
+	await _wait_until(func(): return book.is_open())
 	check(book.index_page == 0 and book.entry_index == 0, "mouse wheel returns to the first fixed-slot spread")
 	await get_tree().process_frame
 	var seen := {}
@@ -146,7 +150,7 @@ func _run() -> void:
 	viewport.size = Vector2i(800, 900)
 	check(book.open_journal(camera) and await _wait_until(func(): return book.is_open()), "collection opens in a portrait viewport")
 	_check_spread()
-	check(_controls_fit() and _page_numbers_fit(), "all seven tabs, grid navigation and both page numbers fit the portrait viewport")
+	check(_controls_fit() and _page_numbers_fit(), "all tabs, grid navigation and both page numbers fit the portrait viewport")
 	await _capture("grid-portrait")
 	await _close_with_escape()
 	viewport.queue_free()
@@ -176,7 +180,7 @@ func _check_spread() -> void:
 	for index in range(book._collection_slots.size()):
 		var entry: Dictionary = book._entries()[book.index_page * Journal3D.COLLECTION_PAGE_SIZE + index]
 		var data: Dictionary = entry["card_data"]
-		var card: Card3D = book._collection_cards[index]
+		var card: Node3D = book._collection_cards[index]
 		if CollectionManager.has_discovered_card(str(data["id"])):
 			previews_match = previews_match and is_instance_valid(card) and str(card.card_data["id"]) == str(data["id"]) and str(card.card_data.get("instance_id", "")).is_empty()
 			if is_instance_valid(card):
@@ -195,7 +199,7 @@ func _check_spread() -> void:
 
 
 func _check_hover(index: int) -> void:
-	var card: Card3D = book._collection_cards[index]
+	var card: Node3D = book._collection_cards[index]
 	if not is_instance_valid(card):
 		check(false, "known card is available for physical hover")
 		return
@@ -245,7 +249,7 @@ func _check_event_chapter() -> void:
 	var state_before := _state()
 	var files_before := _files()
 	await _click_chapter("event_cards")
-	check(book._entries().size() == 6 and book._entries().all(func(entry: Dictionary): return expected_ids.has(entry["id"])), "dedicated event tab contains all six authored events immediately")
+	check(book._entries().size() == expected_ids.size() and book._entries().all(func(entry: Dictionary): return expected_ids.has(entry["id"])), "dedicated event tab contains all authored events immediately")
 	await _capture("event-cards")
 	for index in range(book._entries().size()):
 		await _click("entry:%d" % index)
@@ -266,7 +270,7 @@ func _check_event_chapter() -> void:
 		metadata["discovered_cards"][data["id"]] = true
 		metadata["seen_cards"][data["id"]] = true
 	await _click_chapter("collection")
-	check(book._entries().size() == 115 and book._entries().all(func(entry: Dictionary): return not str(entry["id"]).begins_with("collection:event:")), "legacy event discovery and seen flags cannot create collection slots")
+	check(book._entries().size() == CardDatabase.get_all_cards().size() and book._entries().all(func(entry: Dictionary): return not str(entry["id"]).begins_with("collection:event:")), "legacy event discovery and seen flags cannot create collection slots")
 	CollectionManager.collection = state_before["collection"].duplicate(true)
 
 
@@ -418,19 +422,28 @@ func _tabs_visible_and_unchanged(nodes: Array) -> bool:
 	return true
 
 
-func _tabs_render_above_page() -> bool:
-	if not is_instance_valid(book._page_leaf):
-		return false
-	var leaf_mesh := book._page_leaf.get_child(0) as MeshInstance3D
-	var leaf_material := leaf_mesh.material_override as StandardMaterial3D
+func _check_tab_occlusion() -> void:
 	for index in range(book.chapters.size()):
 		var tab: Dictionary = book._buttons["chapter:%d" % index]
-		var mesh := tab["node"] as MeshInstance3D
-		var material := mesh.material_override as StandardMaterial3D
+		var material := tab["node"].material_override as StandardMaterial3D
 		var label := tab["label"] as Label3D
-		if material == null or material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED or not material.no_depth_test or material.render_priority <= leaf_material.render_priority or not label.no_depth_test or label.render_priority <= material.render_priority:
-			return false
-	return true
+		check(not material.no_depth_test and material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not label.no_depth_test, "tab and caption respect depth: " + label.text)
+	if DisplayServer.get_name() == "headless":
+		return
+	var center: Vector3 = book._buttons["chapter:3"]["label"].global_position
+	var toward_camera := center.direction_to(camera.global_position)
+	var cover := book._box(book, Vector3(0.70, 0.85, 0.04), book.to_local(center + toward_camera * 0.12), Color.MAGENTA)
+	(cover.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	await RenderingServer.frame_post_draw
+	var pixels := viewport.get_texture().get_image()
+	var start := Vector2i(camera.unproject_position(center)) - Vector2i(10, 12)
+	var covered := true
+	for y in range(24):
+		for x in range(20):
+			var pixel := pixels.get_pixelv(start + Vector2i(x, y))
+			covered = covered and pixel.r > 0.8 and pixel.g < 0.15 and pixel.b > 0.8
+	check(covered, "foreground object covers both the tab and every letter beneath it")
+	cover.queue_free()
 
 
 func _close_with_escape() -> void:
@@ -452,6 +465,7 @@ func _click(action: String) -> void:
 	var node := book._buttons[action]["node"] as Node3D
 	var point := camera.unproject_position(node.global_position)
 	var tab_nodes := _chapter_nodes()
+	var previous_chapter := book.chapter_index
 	var changes_chapter := action.begins_with("chapter:") and int(action.trim_prefix("chapter:")) != book.chapter_index
 	check(Rect2(Vector2.ZERO, Vector2(viewport.size)).has_point(point) and book._hit_target(point) == action, "physical journal control is visible and pointer-reachable: " + action)
 	_move_pointer(point)
@@ -464,12 +478,19 @@ func _click(action: String) -> void:
 		viewport.push_input(event, true)
 	if changes_chapter:
 		check(book._flipping and not book._paper_contents.visible and _tabs_visible_and_unchanged(tab_nodes), "chapter tabs stay visible as the physical page begins turning")
-		check(_tabs_render_above_page(), "tab backgrounds and captions render above the turning page instead of being occluded")
+		var material := book._page_leaf.turning_material
+		var direction := signi(book.chapter_index - previous_chapter)
+		check(is_equal_approx(float(material.get_shader_parameter("side")), float(direction)), "sheet lifts from the correct side of the binding")
+		check(material.get_shader_parameter("front_print") != material.get_shader_parameter("back_print"), "front and reverse carry separate printed spreads")
 		await _settle(0.1)
 		check(book._flipping and _tabs_visible_and_unchanged(tab_nodes), "all chapter tab nodes remain unchanged and visible midway through the page turn")
 		if not _captured_tab_flip:
 			await _capture("tabs-flipping")
 			_captured_tab_flip = true
+		if direction < 0 and not _captured_reverse_flip and DisplayServer.get_name() != "headless":
+			await _wait_until(func(): return float(material.get_shader_parameter("progress")) >= 0.65)
+			await _capture("reverse-turn")
+			_captured_reverse_flip = true
 	check(await _wait_until(func(): return book.is_open()), "physical journal click completes: " + action)
 	check(_tabs_visible_and_unchanged(tab_nodes), "spread rebuild preserves all existing chapter tab nodes")
 	await get_tree().process_frame
