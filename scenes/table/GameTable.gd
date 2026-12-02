@@ -17,6 +17,7 @@ var _exiting_tree := false
 const HAND_SIZE: int = 5
 const OFFLINE_RULES := preload("res://scripts/match/OfflineMatchRules.gd")
 const OFFLINE_BOARD := preload("res://scripts/table/OfflineModeBoard.gd")
+const FINISHER_DIALOGUE := preload("res://scripts/main/FinisherDialogue.gd")
 const EGG_HATCH_CHANCE := 0.25
 const CHICK_GROWTH_TURNS := 10 # Five full rounds: one turn from each side.
 const DIAGNOSTICS := preload("res://scripts/autoload/SessionDiagnostics.gd")
@@ -3290,7 +3291,10 @@ func _connect_menu_buttons() -> void:
 
 	ki_button.pressed.connect(_show_story_menu)
 	mode_buttons.get_node("TrainingButton").pressed.connect(_show_training_menu)
-	multiplayer_button.set_disabled(false)
+	var demo_enabled: bool = ProjectSettings.get_setting("game/demo_enabled", false)
+	multiplayer_button.set_disabled(demo_enabled)
+	if demo_enabled:
+		multiplayer_button.label_text = "Multiplayer\nOut of Demo"
 	multiplayer_button.pressed.connect(_on_multiplayer_pressed)
 
 	difficulty_buttons.get_node("EasyButton").pressed.connect(_on_difficulty_selected.bind("easy"))
@@ -3317,7 +3321,7 @@ func _connect_online_signals() -> void:
 
 
 func _on_multiplayer_pressed() -> void:
-	if _online_mode or _loss_exit_running or _character_creation_pending:
+	if ProjectSettings.get_setting("game/demo_enabled", false) or _online_mode or _loss_exit_running or _character_creation_pending:
 		return
 	if SettingsManager.character_creation_completed:
 		_show_multiplayer_menu()
@@ -3348,7 +3352,7 @@ func _on_multiplayer_character_closed() -> void:
 
 
 func _show_multiplayer_menu() -> void:
-	if _online_mode:
+	if ProjectSettings.get_setting("game/demo_enabled", false) or _online_mode:
 		return
 	var board_was_open := is_offline_board_open()
 	_leave_offline_modes()
@@ -3381,7 +3385,7 @@ func _on_online_lobby_state_changed() -> void:
 
 
 func _on_online_match_started() -> void:
-	if _online_mode or _loss_exit_running:
+	if ProjectSettings.get_setting("game/demo_enabled", false) or _online_mode or _loss_exit_running:
 		return
 	if (
 		not NetworkManager.is_match_in_progress()
@@ -7054,7 +7058,7 @@ func _stop_exit_tweens() -> void:
 	_hearing_filter_tween = null
 
 
-func _finish_exit_sequence() -> void:
+func _finish_exit_sequence(show_demo_farewell: bool = false) -> void:
 	if is_instance_valid(shotgun_finisher) and shotgun_finisher.is_ending():
 		_exit_skip_allowed = false
 		return
@@ -7077,6 +7081,10 @@ func _finish_exit_sequence() -> void:
 		loss_exit_skipped.emit()
 		_trace_exit_stage("offline_skipped")
 	_exit_skip_allowed = false
+	if show_demo_farewell:
+		await _play_demo_farewell()
+		if not _loss_exit_running:
+			return
 	_set_loss_interactions_enabled(true)
 	_loss_exit_running = false
 	loss_exit_finished.emit()
@@ -7085,6 +7093,10 @@ func _finish_exit_sequence() -> void:
 func _play_win_exit_sequence(allow_skip: bool = true) -> void:
 	if _loss_exit_running:
 		return
+	var show_demo_farewell: bool = (
+		ProjectSettings.get_setting("game/demo_enabled", false)
+		and not _online_mode and _local_mode == "story" and _story_level == OFFLINE_RULES.DEMO_LEVEL_COUNT
+	)
 	_loss_exit_running = true
 	_exit_skip_allowed = allow_skip and not _online_mode
 	_exit_skip_requested = false
@@ -7093,8 +7105,24 @@ func _play_win_exit_sequence(allow_skip: bool = true) -> void:
 	await _run_win_exit_sequence()
 	if not _loss_exit_running or win_exit_sequence != _win_exit_sequence:
 		return
-	_finish_exit_sequence()
+	await _finish_exit_sequence(show_demo_farewell)
 	_trace_exit_stage("win_finished")
+
+
+func _play_demo_farewell() -> void:
+	var dialogue := FINISHER_DIALOGUE.new()
+	dialogue.name = "DemoFarewell"
+	dialogue.actor = dealer_satan
+	dialogue.camera = table_camera
+	dialogue.lines.assign([
+		"Danke, dass du die Demo gespielt hast.",
+		"Ich freue mich, dich wiederzusehen.",
+	])
+	add_child(dialogue)
+	dialogue.set_interaction_enabled(true)
+	if dialogue.open_dialog():
+		await dialogue.modal_changed
+	dialogue.queue_free()
 
 
 func _run_win_exit_sequence() -> void:
@@ -7204,7 +7232,7 @@ func _play_loss_exit_sequence(allow_skip: bool = true) -> void:
 	_exit_skip_allowed = allow_skip and not _online_mode
 	_exit_skip_requested = false
 	await _run_loss_exit_sequence()
-	_finish_exit_sequence()
+	await _finish_exit_sequence()
 	_trace_exit_stage("loss_finished")
 
 

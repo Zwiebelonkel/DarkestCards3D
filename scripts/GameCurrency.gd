@@ -201,7 +201,7 @@ func request_admin_weed_drop() -> void:
 
 
 func is_story_level_unlocked(story_level: int) -> bool:
-	return story_level >= 1 and story_level <= STORY_RULES.LEVEL_COUNT and story_level <= story_completed_level + 1
+	return story_level >= 1 and story_level <= STORY_RULES.story_level_limit() and story_level <= story_completed_level + 1
 
 
 func award_insurance(hit_count: int) -> Dictionary:
@@ -928,7 +928,7 @@ func load_currency() -> void:
 		# Older played profiles need no first-start hints. Fresh profiles and
 		# interrupted introductions still receive the tutorial once.
 		controls_tutorial_step = clampi(int(cfg.get_value("intro", "controls_tutorial_step", CONTROLS_TUTORIAL_STEPS if greeting_completed else 0)), 0, CONTROLS_TUTORIAL_STEPS)
-		story_completed_level = clampi(int(cfg.get_value("story", "completed_level", 0)), 0, STORY_RULES.LEVEL_COUNT)
+		story_completed_level = clampi(int(cfg.get_value("story", "completed_level", 0)), 0, STORY_RULES.story_level_limit())
 		var rescued: Variant = cfg.get_value("story", "rescued_npcs", {"angel": story_completed_level > 0})
 		if rescued is Dictionary:
 			for npc_id in RESCUE_NPC_IDS:

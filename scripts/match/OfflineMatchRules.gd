@@ -2,6 +2,7 @@ extends RefCounted
 class_name OfflineMatchRules
 
 const LEVEL_COUNT := 100
+const DEMO_LEVEL_COUNT := 10
 const STORY_STAT_GROWTH := 0.35
 const TRAINING_DECK_SIZE := 5
 const MAX_TRAINING_STAT := 1000000
@@ -18,6 +19,10 @@ const STORY_RARITY_MILESTONES := {
 	80: [0, 5, 15, 30, 30, 15, 5],
 	100: [0, 0, 5, 15, 30, 30, 20],
 }
+
+
+static func story_level_limit() -> int:
+	return DEMO_LEVEL_COUNT if ProjectSettings.get_setting("game/demo_enabled", false) else LEVEL_COUNT
 
 
 static func story_card_value(level: int) -> int:

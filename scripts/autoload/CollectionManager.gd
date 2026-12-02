@@ -508,6 +508,9 @@ func _sanitize_instance_effects(instance: Dictionary) -> void:
 func can_obtain_card(card_id: String) -> bool:
 	if not CardDatabase.is_collectible_card(card_id):
 		return false
+	var area_id := get_access_key_area_id(card_id)
+	if not area_id.is_empty() and not is_area_available(area_id):
+		return false
 	if not requirements_met(card_id):
 		return false
 	if CardData.is_unique_unlock(CardDatabase.get_card(card_id)) and get_amount(card_id) > 0:
@@ -624,8 +627,11 @@ func is_access_key_used(card_id: String) -> bool:
 func get_unused_access_key_ids() -> Array[String]:
 	var result: Array[String] = []
 	for card: Dictionary in CardDatabase.get_all_cards():
+		if not CardData.is_access_key(card):
+			continue
 		var card_id := str(card.get("id", ""))
-		if CardData.is_access_key(card) and get_amount(card_id) > 0 and not is_access_key_used(card_id):
+		var area_id := get_access_key_area_id(card_id)
+		if (area_id.is_empty() or is_area_available(area_id)) and get_amount(card_id) > 0 and not is_access_key_used(card_id):
 			result.append(card_id)
 	return result
 
@@ -639,12 +645,20 @@ func use_access_key(card_id: String) -> bool:
 	return unlock_area(area_id)
 
 
+func is_area_available(area_id: String) -> bool:
+	return not area_id.is_empty() and (area_id == "slot_room" or not ProjectSettings.get_setting("game/demo_enabled", false))
+
+
 func has_area_access(area_id: String) -> bool:
+	if not is_area_available(area_id):
+		return false
 	var card_id := get_area_unlock_card_id(area_id)
 	return not card_id.is_empty() and is_access_key_used(card_id)
 
 
 func unlock_area(area_id: String) -> bool:
+	if not is_area_available(area_id):
+		return false
 	if area_id == "slot_room":
 		return unlock_slot_room()
 	var card_id := get_area_unlock_card_id(area_id)
@@ -815,6 +829,8 @@ func is_clicker_unlocked() -> bool:
 
 
 func is_slot_room_unlocked() -> bool:
+	if ProjectSettings.get_setting("game/demo_enabled", false):
+		return true
 	var metadata: Variant = collection.get("metadata", {})
 	return metadata is Dictionary and metadata.get("slot_room_unlocked", false) == true
 

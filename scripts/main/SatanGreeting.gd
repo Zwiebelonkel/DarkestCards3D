@@ -25,8 +25,18 @@ const RETURN_SENTENCES: Array[String] = [
 	"Weiter geht’s.",
 ]
 
+const DEMO_SENTENCES: Array[String] = [
+	"Hallo, %s.",
+	"Willkommen in der Demo von Darkest Cards.",
+	"Links kannst du Kartenpakete kaufen. Bau dir dann in der Sammlung ein Deck.",
+	"Am Tisch kannst du die ersten zehn Story-Level spielen.",
+	"Wenn du eine Pause brauchst, schau im Raum 777 vorbei.",
+]
+
 static func localized_sentences(addressee: String = "", returning := false) -> Array[String]:
 	var lines := RETURN_SENTENCES if returning else SENTENCES
+	if not returning and ProjectSettings.get_setting("game/demo_enabled", false):
+		lines = DEMO_SENTENCES
 	var fallback := "El Chipi" if returning else Localization.text("Abschaum")
 	var result: Array[String] = []
 	result.append(Localization.format_text(lines[0], [fallback if addressee.is_empty() else addressee]))

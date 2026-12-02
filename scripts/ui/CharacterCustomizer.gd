@@ -172,6 +172,8 @@ func _resize() -> void:
 
 
 func open() -> void:
+	if ProjectSettings.get_setting("game/demo_enabled", false):
+		return
 	CharacterAppearance.reload_catalogues()
 	_draft = CharacterAppearance.sanitize(SettingsManager.get_character_appearance())
 	eye_picker.color = Color.html(_draft["eye_color"])

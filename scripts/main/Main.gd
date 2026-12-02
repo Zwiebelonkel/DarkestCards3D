@@ -1320,7 +1320,10 @@ func _setup_room_door_signs() -> void:
 	return_door.mount_destination_sign_toward(room_camera_anchor.global_position)
 	var destinations := {"graveyard": "Exit", "basement": "Basement", "black_market": "Store"}
 	for area in progression_areas:
-		area.door.destination_sign.configure(str(destinations.get(area.area_id, area.display_name)), area.area_id)
+		if CollectionManager.is_area_available(area.area_id):
+			area.door.destination_sign.configure(str(destinations.get(area.area_id, area.display_name)), area.area_id)
+		else:
+			area.door.destination_sign.show_demo_lock()
 		area.door.mount_destination_sign_toward(camera_pivot.global_position)
 		if connected_rooms.has(area.room_index):
 			var room_return := connected_rooms[area.room_index].get_node("ReturnDoor") as HospitalDoor
@@ -2016,7 +2019,7 @@ func _can_use_access_key(card_id: String) -> bool:
 			and $GraveyardRoom/jester.is_visible_in_tree()
 			and not main_camera.is_position_behind($GraveyardRoom/jester.global_position)
 			and not CollectionManager.has_discovered_card(CollectionManager.JESTER_STORY_REWARD_CARD_ID))
-	return _active_room == 0 and not CollectionManager.get_access_key_area_id(card_id).is_empty()
+	return _active_room == 0 and CollectionManager.is_area_available(CollectionManager.get_access_key_area_id(card_id))
 
 
 func _show_prisoner_trade_reward(instance: Dictionary) -> void:
@@ -2057,7 +2060,7 @@ func _on_access_key_requested(card_id: String, wait_for_wakeup: bool = false) ->
 		return
 	var collection := scene_pivot.get_node("Collection") as CollectionScreen
 	var area_id := CollectionManager.get_access_key_area_id(card_id)
-	if _active_room != 0 or area_id.is_empty() or not _can_travel_between_rooms() or pause_menu.settings_menu.visible or CollectionManager.get_amount(card_id) == 0 or CollectionManager.is_access_key_used(card_id):
+	if _active_room != 0 or not CollectionManager.is_area_available(area_id) or not _can_travel_between_rooms() or pause_menu.settings_menu.visible or CollectionManager.get_amount(card_id) == 0 or CollectionManager.is_access_key_used(card_id):
 		collection.finish_slot_room_key_request()
 		return
 	var target_door: HospitalDoor = hub_door if area_id == "slot_room" else null

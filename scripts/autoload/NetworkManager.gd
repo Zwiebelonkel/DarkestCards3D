@@ -71,9 +71,10 @@ var _voice_rate_byte_count := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_capture_launch_invite()
-	_connect_steam_signals()
-	_connect_multiplayer_signals()
+	if not ProjectSettings.get_setting("game/demo_enabled", false):
+		_capture_launch_invite()
+		_connect_steam_signals()
+		_connect_multiplayer_signals()
 	_initialize_steam()
 
 
@@ -213,7 +214,8 @@ func _apply_steam_init_result(result: Dictionary) -> void:
 		return
 
 	steam_ready = true
-	Steam.initRelayNetworkAccess()
+	if not ProjectSettings.get_setting("game/demo_enabled", false):
+		Steam.initRelayNetworkAccess()
 	_refresh_local_player_data()
 	steam_status_changed.emit(true, Localization.format_text("Steam verbunden als %s.", [Steam.getPersonaName()]))
 	if _pending_invite_lobby_id > 0:
@@ -565,6 +567,9 @@ func _can_enter_lobby() -> bool:
 
 
 func _require_steam() -> bool:
+	if ProjectSettings.get_setting("game/demo_enabled", false):
+		_report("Out of Demo")
+		return false
 	if steam_ready:
 		return true
 	steam_status_changed.emit(false, "Steam ist nicht verfügbar. Starte den Steam-Client und melde dich an.")

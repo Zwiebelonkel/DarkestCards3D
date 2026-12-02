@@ -78,6 +78,13 @@ Exit konnte nicht synchronisiert werden — erneut versuchen.,Could not synchron
 Warte auf Gegenspieler...,Waiting for opponent...,Warte auf Gegenspieler...,Esperando al rival...,En attente de l'adversaire...,Oczekiwanie na przeciwnika...
 KI,AI,KI,IA,IA,SI
 Multiplayer,Multiplayer,Mehrspieler,Multijugador,Multijoueur,Gra wieloosobowa
+"Multiplayer
+Out of Demo","Multiplayer
+Out of Demo","Mehrspieler
+Out of Demo","Multijugador
+Out of Demo","Multijoueur
+Out of Demo","Gra wieloosobowa
+Out of Demo"
 Easy,Easy,Leicht,Fácil,Facile,Łatwy
 Normal,Normal,Normal,Normal,Normal,Normalny
 Hard,Hard,Schwer,Difícil,Difficile,Trudny
@@ -458,7 +465,7 @@ Die Entscheidung konnte nicht gespeichert werden. Bitte erneut versuchen.,The ch
 "Training","Training","Training","Entrenamiento","Entraînement","Trening"
 "Trainingskarte","Training card","Trainingskarte","Carta de entrenamiento","Carte d'entraînement","Karta treningowa"
 "Frei einstellbare Trainingskarte.","Training card with adjustable stats.","Frei einstellbare Trainingskarte.","Carta de entrenamiento con valores ajustables.","Carte d'entraînement aux valeurs réglables.","Karta treningowa z regulowanymi statystykami."
-"Story - %d / 100 abgeschlossen","Story - %d / 100 completed","Story - %d / 100 abgeschlossen","Historia - %d / 100 completados","Histoire - %d / 100 terminés","Fabuła - %d / 100 ukończonych"
+"Story - %d / %d abgeschlossen","Story - %d / %d completed","Story - %d / %d abgeschlossen","Historia - %d / %d completados","Histoire - %d / %d terminés","Fabuła - %d / %d ukończonych"
 "Level %d","Level %d","Level %d","Nivel %d","Niveau %d","Poziom %d"
 "Level %d - Kartenwert %d - Sieg: %d XP + %d Münzen (vor Boni)","Level %d - Card value %d - Win: %d XP + %d coins (before bonuses)","Level %d - Kartenwert %d - Sieg: %d XP + %d Münzen (vor Boni)","Nivel %d - Valor de carta %d - Victoria: %d XP + %d monedas (antes de bonificaciones)","Niveau %d - Valeur des cartes %d - Victoire : %d XP + %d pièces (avant bonus)","Poziom %d - Wartość kart %d - Wygrana: %d XP + %d monet (przed premiami)"
 "Level %d starten","Start level %d","Level %d starten","Iniciar nivel %d","Lancer le niveau %d","Rozpocznij poziom %d"
@@ -489,6 +496,12 @@ Level %d,Level %d,Level %d,Nivel %d,Niveau %d,Poziom %d
 "Wieso kaufst du dir nicht ein Paket links von dir? Oder mehrere?","Why don't you buy a pack to your left? Or a few?","Wieso kaufst du dir nicht ein Paket links von dir? Oder mehrere?","¿Por qué no compras un paquete a tu izquierda? ¿O varios?","Pourquoi ne pas acheter un paquet à ta gauche ? Ou plusieurs ?","Może kupisz pakiet po swojej lewej? Albo kilka?"
 "Und baust dir dein Deck in der Collection.","And build your deck in the Collection.","Und baust dir dein Deck in der Collection.","Y construyes tu mazo en la Colección.","Et construis ton deck dans la Collection.","I zbudujesz swoją talię w Kolekcji."
 "Wenn du das gemacht hast, komm wieder zu mir. Ich zeig dir, wie das läuft.","Once you've done that, come back to me. I'll show you how this works.","Wenn du das gemacht hast, komm wieder zu mir. Ich zeig dir, wie das läuft.","Cuando termines, vuelve a verme. Te enseñaré cómo funciona esto.","Quand tu auras terminé, reviens me voir. Je te montrerai comment ça marche.","Kiedy skończysz, wróć do mnie. Pokażę ci, jak to działa."
+"Willkommen in der Demo von Darkest Cards.","Welcome to the Darkest Cards demo.","Willkommen in der Demo von Darkest Cards.","Te doy la bienvenida a la demo de Darkest Cards.","Bienvenue dans la démo de Darkest Cards.","Witaj w wersji demo Darkest Cards."
+"Links kannst du Kartenpakete kaufen. Bau dir dann in der Sammlung ein Deck.","You can buy card packs on your left. Then build a deck in your collection.","Links kannst du Kartenpakete kaufen. Bau dir dann in der Sammlung ein Deck.","Puedes comprar paquetes de cartas a tu izquierda. Luego arma un mazo en tu colección.","Tu peux acheter des paquets de cartes à ta gauche. Compose ensuite ton deck dans ta collection.","Po lewej możesz kupić pakiety kart. Potem ułóż talię w swojej kolekcji."
+"Am Tisch kannst du die ersten zehn Story-Level spielen.","You can play the first ten story levels at the table.","Am Tisch kannst du die ersten zehn Story-Level spielen.","En la mesa puedes jugar los diez primeros niveles de la historia.","Tu peux jouer aux dix premiers niveaux de l'histoire à la table.","Przy stole możesz zagrać w pierwszych dziesięć poziomów fabuły."
+"Wenn du eine Pause brauchst, schau im Raum 777 vorbei.","If you need a break, drop by room 777.","Wenn du eine Pause brauchst, schau im Raum 777 vorbei.","Si necesitas un descanso, pásate por la sala 777.","Si tu as besoin d'une pause, passe par la salle 777.","Jeśli potrzebujesz przerwy, zajrzyj do pokoju 777."
+"Danke, dass du die Demo gespielt hast.","Thanks for playing the demo.","Danke, dass du die Demo gespielt hast.","Gracias por jugar a la demo.","Merci d'avoir joué à la démo.","Dzięki za zagranie w demo."
+"Ich freue mich, dich wiederzusehen.","I look forward to seeing you again.","Ich freue mich, dich wiederzusehen.","Espero volver a verte.","J'ai hâte de te revoir.","Nie mogę się doczekać, aż znów się spotkamy."
 "Klick / Leertaste: weiter","Click / Space: continue","Klick / Leertaste: weiter","Clic / Espacio: continuar","Clic / Espace : continuer","Klik / Spacja: dalej"
 
 "Text eingeben …","Enter text …","Text eingeben …","Escribe aquí …","Saisir du texte …","Wpisz tekst …"
@@ -499,6 +512,8 @@ Level %d,Level %d,Level %d,Nivel %d,Niveau %d,Poziom %d
 "*Lacht*","*Laughs*","*Lacht*","*Se ríe*","*Rit*","*Śmieje się*"
 "*Scheisst sich ein*","*Shits himself*","*Scheisst sich ein*","*Se caga encima*","*Se chie dessus*","*Sra pod siebie*"
 "Du hast mich befreit! Versuch mal, deine Karten upzugraden. Ich habe dir die Upgrade-Maschine freigeschaltet.","You freed me! Try upgrading your cards. I have unlocked the upgrade machine for you.","Du hast mich befreit! Versuch mal, deine Karten upzugraden. Ich habe dir die Upgrade-Maschine freigeschaltet.","¡Me has liberado! Prueba a mejorar tus cartas. He desbloqueado la máquina de mejoras para ti.","Tu m'as libéré ! Essaie d'améliorer tes cartes. J'ai débloqué la machine d'amélioration pour toi.","Uwolniłeś mnie! Spróbuj ulepszyć swoje karty. Odblokowałem dla ciebie maszynę ulepszeń."
+"Du hast mich befreit! Wenn du mich suchst, ich bin drüben bei deiner Sammlung.","You freed me! If you need me, I'll be over by your collection.","Du hast mich befreit! Wenn du mich suchst, ich bin drüben bei deiner Sammlung.","¡Me has liberado! Si me necesitas, estaré junto a tu colección.","Tu m'as libéré ! Si tu me cherches, je serai près de ta collection.","Uwolniłeś mnie! Jeśli będziesz mnie szukać, znajdziesz mnie przy swojej kolekcji."
+"Die Demo umfasst die ersten zehn Story-Level. Ein Sieg schaltet das nächste Level frei, bis die Demo abgeschlossen ist.","The demo includes the first ten story levels. Each win unlocks the next level until you complete the demo.","Die Demo umfasst die ersten zehn Story-Level. Ein Sieg schaltet das nächste Level frei, bis die Demo abgeschlossen ist.","La demo incluye los diez primeros niveles de la historia. Cada victoria desbloquea el siguiente nivel hasta completar la demo.","La démo comprend les dix premiers niveaux de l'histoire. Chaque victoire débloque le niveau suivant jusqu'à la fin de la démo.","Demo obejmuje pierwszych dziesięć poziomów fabuły. Każde zwycięstwo odblokowuje kolejny poziom aż do ukończenia demo."
 "GESCHLOSSEN","CLOSED","GESCHLOSSEN","CERRADO","FERMÉ","ZAMKNIĘTE"
 "Befreie zuerst den Dealer.","Free the Dealer first.","Befreie zuerst den Dealer.","Libera primero al comerciante.","Libère d'abord le marchand.","Najpierw uwolnij Handlarza."
 "Befreie zuerst den Jester.","Free the Jester first.","Befreie zuerst den Jester.","Libera primero al bufón.","Libère d'abord le bouffon.","Najpierw uwolnij Błazna."

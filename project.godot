@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="DarkestCards"
+config/name="DarkestCards Demo"
 run/main_scene="res://scenes/main/MainMenu.tscn"
 config/features=PackedStringArray("4.4", "Forward Plus")
 run/flush_stdout_on_print=true
@@ -44,6 +44,10 @@ file_logging/max_log_files=8
 [display]
 
 window/size/mode=3
+
+[game]
+
+demo_enabled=true
 
 [input]
 

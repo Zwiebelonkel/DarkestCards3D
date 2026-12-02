@@ -110,14 +110,15 @@ func _clear_body() -> void:
 
 func open_story() -> void:
 	_mode = "story"
-	_selected_level = mini(GameCurrency.story_completed_level + 1, RULES.LEVEL_COUNT)
+	_selected_level = mini(GameCurrency.story_completed_level + 1, RULES.story_level_limit())
 	show()
 	_build_story()
 
 
 func _build_story() -> void:
 	_clear_body()
-	_title.text = Localization.format_text("Story - %d / 100 abgeschlossen", [GameCurrency.story_completed_level])
+	var limit := RULES.story_level_limit()
+	_title.text = Localization.format_text("Story - %d / %d abgeschlossen", [mini(GameCurrency.story_completed_level, limit), limit])
 	_story_scroll = ScrollContainer.new()
 	_story_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_story_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

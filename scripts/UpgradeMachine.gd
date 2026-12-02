@@ -39,7 +39,7 @@ func _ready() -> void:
 
 
 func is_operational() -> bool:
-	return GameCurrency.is_npc_rescued("angel")
+	return not ProjectSettings.get_setting("game/demo_enabled", false) and GameCurrency.is_npc_rescued("angel")
 
 
 func _sync_rescue_lock_from_collection(_ids: Array[String]) -> void:
@@ -48,16 +48,19 @@ func _sync_rescue_lock_from_collection(_ids: Array[String]) -> void:
 
 func _sync_rescue_lock() -> void:
 	var enabled := is_operational()
+	var demo_enabled: bool = ProjectSettings.get_setting("game/demo_enabled", false)
+	var show_screen := enabled or demo_enabled
 	ui.visible = enabled
+	$UpgradeViewport/DemoLock.visible = demo_enabled
 	upgrade_viewport.gui_disable_input = not enabled
 	var area := get_node_or_null("ScreenArea") as Area3D
 	if area != null:
 		area.input_ray_pickable = enabled
 		area.set_meta("keep_input_ray_pickable_disabled", not enabled)
 	var mat := screen_mesh.get_surface_override_material(0) as StandardMaterial3D
-	mat.albedo_texture = upgrade_viewport.get_texture() if enabled else null
-	mat.albedo_color = Color.WHITE if enabled else Color.BLACK
-	mat.emission_enabled = enabled
+	mat.albedo_texture = upgrade_viewport.get_texture() if show_screen else null
+	mat.albedo_color = Color.WHITE if show_screen else Color.BLACK
+	mat.emission_enabled = show_screen
 	if not enabled:
 		selected_card_id = ""
 		_remove_preview_card()

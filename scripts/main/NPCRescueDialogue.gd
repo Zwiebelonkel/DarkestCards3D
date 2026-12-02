@@ -47,6 +47,8 @@ func _get_dialog_title() -> String:
 
 
 func _get_sentences() -> Array[String]:
+	if npc_id == "angel" and ProjectSettings.get_setting("game/demo_enabled", false):
+		return ["Du hast mich befreit! Wenn du mich suchst, ich bin drüben bei deiner Sammlung."]
 	return [str(GREETINGS.get(npc_id, ""))]
 
 

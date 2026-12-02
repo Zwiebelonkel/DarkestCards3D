@@ -105,7 +105,7 @@ func open_dialog() -> bool:
 
 
 func _get_sentences() -> Array[String]:
-	if CollectionManager.get_amount("repair_bot") > 0 and not CollectionManager.has_discovered_card(CollectionManager.BASEMENT_KEY_ID) and not CollectionManager.has_area_access("basement"):
+	if CollectionManager.is_area_available("basement") and CollectionManager.get_amount("repair_bot") > 0 and not CollectionManager.has_discovered_card(CollectionManager.BASEMENT_KEY_ID) and not CollectionManager.has_area_access("basement"):
 		return CONTENT.REPAIR_BOT_HINTS
 	return CONTENT.SENTENCES
 

@@ -34,18 +34,21 @@ var character_button: Button
 
 
 func _ready() -> void:
-	character_customizer = CharacterCustomizer.new()
-	character_customizer.name = "CharacterCustomizer"
-	add_child(character_customizer)
 	character_button = Button.new()
 	character_button.name = "CharacterButton"
-	character_button.text = "Create Character"
+	character_button.disabled = ProjectSettings.get_setting("game/demo_enabled", false)
 	character_button.custom_minimum_size.y = 46
-	character_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	settings_button.get_parent().add_child(character_button)
 	settings_button.get_parent().move_child(character_button, settings_button.get_index())
-	character_button.pressed.connect(character_customizer.open)
-	character_customizer.closed.connect(character_button.grab_focus)
+	if character_button.disabled:
+		character_button.tooltip_text = "Out of Demo"
+	else:
+		character_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		character_customizer = CharacterCustomizer.new()
+		character_customizer.name = "CharacterCustomizer"
+		add_child(character_customizer)
+		character_button.pressed.connect(character_customizer.open)
+		character_customizer.closed.connect(character_button.grab_focus)
 	selected_slot = SaveSlots.active_slot
 	slot_picker.slot_selected.connect(_on_slot_selected)
 	SaveSlots.slots_changed.connect(_refresh_slots)
@@ -112,6 +115,9 @@ func _refresh_slots() -> void:
 
 func _refresh_localized_text() -> void:
 	slot_heading.text = Localization.text("save_slot_heading")
+	character_button.text = Localization.text("Create Character")
+	if character_button.disabled:
+		character_button.text += "\nOut of Demo"
 	reset_button.text = Localization.text("Spielstand zurücksetzen")
 	reset_confirmation.title = Localization.text("Spielstand zurücksetzen")
 	reset_confirmation.dialog_text = Localization.format_text("save_slot_reset_confirm", [_reset_slot_pending])

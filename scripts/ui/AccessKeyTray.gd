@@ -179,12 +179,13 @@ func refresh_keys() -> void:
 	_key_art.clear()
 	var all_keys_used := true
 	for data: Dictionary in CardDatabase.get_all_cards():
-		if CardData.is_access_key(data) and not CollectionManager.is_access_key_used(str(data.get("id", ""))):
-			# A collectible key without a destination should only keep the tray
-			# visible once actually owned, not advertise an undiscovered reward.
-			var card_id := str(data.get("id", ""))
-			if CollectionManager.get_access_key_area_id(card_id).is_empty() and CollectionManager.get_amount(card_id) <= 0:
-				continue
+		var card_id := str(data.get("id", ""))
+		if not CardData.is_access_key(data) or CollectionManager.is_access_key_used(card_id):
+			continue
+		# A collectible key without a destination only appears once owned.
+		var area_id := CollectionManager.get_access_key_area_id(card_id)
+		var available := CollectionManager.get_amount(card_id) > 0 if area_id.is_empty() else CollectionManager.is_area_available(area_id)
+		if available:
 			all_keys_used = false
 			break
 	visible = not all_keys_used

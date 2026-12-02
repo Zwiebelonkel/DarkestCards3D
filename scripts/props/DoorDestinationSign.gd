@@ -39,6 +39,17 @@ func configure(destination: String, area_id: String) -> void:
 	visible = not destination.is_empty() and not access_area_id.is_empty()
 
 
+func show_demo_lock() -> void:
+	access_area_id = ""
+	lettering.text = "Out of Demo"
+	Localization.fit_text_3d(lettering, 0.82)
+	_stop_flicker()
+	powered = false
+	_apply_brightness(1.0)
+	glow.hide()
+	show()
+
+
 func _refresh_access(_card_ids: Array[String] = []) -> void:
 	if access_area_id.is_empty():
 		return
