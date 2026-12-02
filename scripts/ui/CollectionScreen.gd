@@ -536,6 +536,7 @@ func _get_scroll_rarity_at(mouse_position: Vector2) -> String:
 
 func _add_amount_label(card: Card3D, amount: int) -> void:
 	var label := Label3D.new()
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	label.font = VCR_FONT
 	label.name = "AmountLabel"
 	label.text = "x" + str(amount)
@@ -1814,6 +1815,7 @@ func _refresh_collection_amount_labels() -> void:
 
 		var label := card.get_node_or_null("AmountLabel") as Label3D
 		if label:
+			label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 			label.text = "x" + str(amount)
 
 			if amount <= 0:

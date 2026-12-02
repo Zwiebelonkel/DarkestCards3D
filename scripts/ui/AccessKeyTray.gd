@@ -29,6 +29,7 @@ const FONT := preload("res://fonts/VCR_OSD_MONO_1.001.ttf")
 
 var context_available: Callable
 var key_available: Callable
+var key_hint: Callable
 var _camera: Camera3D
 var _enabled := true
 var _expanded := false
@@ -275,6 +276,14 @@ func _refresh_localized_text() -> void:
 
 
 func _refresh_action_hint() -> void:
+	if key_hint.is_valid():
+		var source_hint := str(key_hint.call(_hovered_id))
+		if not source_hint.is_empty():
+			var contextual_text := Localization.text(source_hint)
+			if hint_label.text != contextual_text:
+				hint_label.text = contextual_text
+				Localization.fit_text_3d(hint_label, PANEL_WIDTH - 0.9, 0.16)
+			return
 	var source := "Schlüssel anklicken, um den Zugang zu öffnen"
 	if _key_tiles.has(CollectionManager.BOILER_REWARD_CARD_ID) and (not _key_tiles.has(CollectionManager.PUMP_REWARD_CARD_ID) or _key_can_be_used(CollectionManager.BOILER_REWARD_CARD_ID)):
 		source = "Jester-Auge beim Jester verwenden."

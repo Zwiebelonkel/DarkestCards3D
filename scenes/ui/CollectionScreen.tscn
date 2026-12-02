@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3 uid="uid://cvxblkstddw2n"]
+[gd_scene load_steps=15 format=3 uid="uid://cvxblkstddw2n"]
 
 [ext_resource type="Script" uid="uid://bb62mpjyv4ak2" path="res://scripts/ui/CollectionScreen.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://bpcv0s5e6orfb" path="res://scenes/Table3DButton.tscn" id="2_eujja"]
@@ -12,6 +12,7 @@
 [ext_resource type="AudioStream" uid="uid://bu4v4qlnmw3y6" path="res://assets/sounds/SFX/canKick.mp3" id="11_can_kick"]
 [ext_resource type="Texture2D" uid="uid://bp2nfqse45kr5" path="res://assets/characters/angel/angelHover.png" id="12_angel_hover"]
 [ext_resource type="Material" uid="uid://c7mq4t46wq4wj" path="res://assets/characters/angel/eye_glow.tres" id="13_eye_glow"]
+[ext_resource type="PackedScene" uid="uid://c224fli4qs221" path="res://assets/environments/props/deckbox/deckbox.glb" id="14_2wds8"]
 [ext_resource type="Script" uid="uid://oyqpnugunh4o" path="res://scripts/ui/MenuNavigation.gd" id="99_menu_nav"]
 
 [node name="CollectionScreen" type="Node3D"]
@@ -143,3 +144,6 @@ throw_sound = ExtResource("11_can_kick")
 transform = Transform3D(0.768894, -0.0886988, -0.339058, 0.0706115, 0.839933, -0.0596015, 0.343281, 0.0259004, 0.771695, -5.77215, 0.183896, -2.05878)
 script = ExtResource("10_mh264")
 throw_sound = ExtResource("11_can_kick")
+
+[node name="deckbox" parent="." instance=ExtResource("14_2wds8")]
+transform = Transform3D(-0.18426, 0.0766173, 0.0133393, -0.0013511, 0.0311456, -0.197555, -0.0777581, -0.182098, -0.0281769, -6.56412, -0.775299, -2.00838)

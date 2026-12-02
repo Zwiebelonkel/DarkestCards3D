@@ -225,6 +225,35 @@ func _capture_shrine_views() -> void:
 	await _settle()
 
 func _test_ritual_backend() -> void:
+	var arrangements := [
+		["crucifix", "holy_water", "silver_bullet"],
+		["crucifix", "silver_bullet", "holy_water"],
+		["holy_water", "crucifix", "silver_bullet"],
+		["holy_water", "silver_bullet", "crucifix"],
+		["silver_bullet", "crucifix", "holy_water"],
+		["silver_bullet", "holy_water", "crucifix"],
+	]
+	for arrangement: Array in arrangements:
+		var candidate := RitualCollection.new()
+		add_child(candidate)
+		for card_id: String in CollectionManager.RITUAL_CARD_IDS:
+			candidate.add_card(card_id)
+		# Placement timing is independent of the final left/center/right layout.
+		for index in [2, 0, 1]:
+			check(candidate.place_vault_ritual_card(arrangement[index], index), "ritual accepts physical placement into an empty socket")
+		var correct := arrangement == CollectionManager.RITUAL_CARD_IDS
+		check(candidate.get_vault_ritual_state().completed == correct, "only cross/water/bullet completes the altar: " + str(arrangement))
+		if not correct:
+			check(not candidate.claim_vault_ritual_shotgun(), "incorrect arrangement cannot grant the shotgun")
+			candidate.reject_save = true
+			check(not candidate.remove_vault_ritual_card(arrangement[0]) and candidate.get_vault_ritual_state().slots == arrangement, "failed removal saves keep the altar intact")
+			candidate.reject_save = false
+			for card_id: String in arrangement:
+				check(candidate.remove_vault_ritual_card(card_id), "incorrectly seated objects can be picked up again")
+			for index in [1, 2, 0]:
+				candidate.place_vault_ritual_card(CollectionManager.RITUAL_CARD_IDS[index], index)
+			check(candidate.get_vault_ritual_state().completed, "incorrect arrangement can be corrected without restarting")
+		candidate.free()
 	var manager := RitualCollection.new()
 	add_child(manager)
 	check(not manager.claim_vault_ritual_shotgun(), "an empty ritual cannot grant a shotgun")

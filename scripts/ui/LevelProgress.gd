@@ -47,6 +47,7 @@ var _pause_button_material: StandardMaterial3D
 var _coin_button_rest_z := 0.0
 var coins_per_click := 0.0
 var shotgun: Node3D
+var combat_log_scroll: Node3D
 
 
 func _ready() -> void:
@@ -229,6 +230,10 @@ func is_expanded() -> bool:
 	return _expanded
 
 
+func get_panel_left_edge() -> float:
+	return _camera.unproject_position(to_global(Vector3(-PANEL_WIDTH * 0.5, 0, 0))).x
+
+
 func set_pointer_position(pointer: Vector2) -> void:
 	if not is_node_ready() or not _can_display():
 		return
@@ -237,7 +242,9 @@ func set_pointer_position(pointer: Vector2) -> void:
 	# Allow the physical top edge and a small rounding margin in fullscreen.
 	# This also overrides an erroneous window-exit notification at that edge.
 	var fullscreen_edge := _is_fullscreen_top_edge(pointer, viewport_size)
-	if not (inside and _pointer_in_window) and not fullscreen_edge:
+	if is_instance_valid(combat_log_scroll) and combat_log_scroll.is_visible_in_tree() and combat_log_scroll.get_global_rect().has_point(pointer):
+		set_expanded(false)
+	elif not (inside and _pointer_in_window) and not fullscreen_edge:
 		set_expanded(false)
 	elif _expanded:
 		# A wider exit zone lets the pointer move down over the revealed visor.
@@ -313,9 +320,16 @@ func _update_camera_layout() -> void:
 	var visible_width := absf(bottom_right.x - top_left.x)
 	var visible_height := absf(top_left.y - bottom_right.y)
 	var unit_scale := minf(visible_height * screen_height_fraction / PANEL_HEIGHT, visible_width * 0.88 / PANEL_WIDTH)
+	var center_x := (top_left.x + bottom_right.x) * 0.5
+	if is_instance_valid(combat_log_scroll) and combat_log_scroll.is_visible_in_tree():
+		var margin := minf(viewport_size.x * 0.30, 240.0)
+		var left_limit := top_left.x + visible_width * margin / viewport_size.x
+		var right_limit := bottom_right.x - visible_width * 0.04
+		unit_scale = minf(unit_scale, (right_limit - left_limit) / PANEL_WIDTH)
+		center_x = maxf(center_x, left_limit + PANEL_WIDTH * unit_scale * 0.5)
 	# Mount the axle on the upper edge: its lower half stays visible, while
 	# the fully folded panel projects above the screen, including its thickness.
-	position = Vector3((top_left.x + bottom_right.x) * 0.5, top_left.y, -distance)
+	position = Vector3(center_x, top_left.y, -distance)
 	scale = Vector3.ONE * unit_scale
 
 

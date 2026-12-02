@@ -1,4 +1,4 @@
-[gd_scene load_steps=52 format=3 uid="uid://hsfn8ypja21m"]
+[gd_scene load_steps=55 format=3 uid="uid://hsfn8ypja21m"]
 
 [ext_resource type="Script" uid="uid://bn3rv4pewgvkj" path="res://scripts/main/Main.gd" id="1_main"]
 [ext_resource type="PackedScene" uid="uid://dcp3rwdcgfp5j" path="res://scenes/table/GameTable.tscn" id="2_table"]
@@ -48,6 +48,9 @@
 [ext_resource type="Script" uid="uid://b51dcfenfx2hb" path="res://scripts/SpriteAnim.gd" id="36_vs4dm"]
 [ext_resource type="PackedScene" path="res://scenes/props/WeedPickup.tscn" id="37_weed"]
 [ext_resource type="Material" uid="uid://6dt01yfv33t1" path="res://assets/hints/hint1_emission.tres" id="38_hint_emission"]
+[ext_resource type="Texture2D" uid="uid://clkpijwq20gv1" path="res://assets/hints/hint4/1.png" id="51_0sk6p"]
+[ext_resource type="Texture2D" uid="uid://cebuvahnm63lj" path="res://assets/hints/hint4/2.png" id="52_e8pg6"]
+[ext_resource type="Texture2D" uid="uid://dxd2st5ohig0a" path="res://assets/hints/hint4/3.png" id="53_h05k6"]
 [ext_resource type="PackedScene" path="res://scenes/fx/RetroColorLayer.tscn" id="ColorLayer"]
 [ext_resource type="PackedScene" path="res://scenes/fx/DirtyLensLayer.tscn" id="LensLayer"]
 
@@ -402,6 +405,26 @@ texture = ExtResource("35_m1khv")
 hframes = 5
 script = ExtResource("36_vs4dm")
 TOTAL_FRAMES = 5
+
+[node name="Hint4" type="Node3D" parent="."]
+
+[node name="1" type="Sprite3D" parent="Hint4"]
+transform = Transform3D(-4.37114e-08, 0, -1, -0.113169, 0.993576, 4.94675e-09, 0.993576, 0.113169, -4.34306e-08, 37.5415, -9.41306, -1.46809)
+pixel_size = 0.0155
+texture_filter = 0
+texture = ExtResource("51_0sk6p")
+
+[node name="2" type="Sprite3D" parent="Hint4"]
+transform = Transform3D(-0.935888, 0.352039, -0.013524, -3.35597e-09, 0.0383878, 0.999263, 0.352299, 0.935198, -0.0359266, 4.2655, -0.385991, 6.35942)
+pixel_size = 0.0155
+texture_filter = 0
+texture = ExtResource("52_e8pg6")
+
+[node name="3" type="Sprite3D" parent="Hint4"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 17.1407, -1.69747, 60.9721)
+pixel_size = 0.0275
+texture_filter = 0
+texture = ExtResource("53_h05k6")
 
 [editable path="ScenePivot/PackShopMachine"]
 [editable path="ScenePivot/UpgradeMachine"]

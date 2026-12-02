@@ -1,9 +1,10 @@
-[gd_scene load_steps=18 format=3 uid="uid://dcp3rwdcgfp5m"]
+[gd_scene load_steps=20 format=3 uid="uid://dcp3rwdcgfp5m"]
 
 [ext_resource type="Script" uid="uid://dwf5xjyhc61gh" path="res://scripts/ui/MainMenu.gd" id="1_menu"]
 [ext_resource type="PackedScene" uid="uid://b40dvqf0l54j4" path="res://scenes/ui/SettingsMenu.tscn" id="2_settings"]
 [ext_resource type="FontFile" uid="uid://byj0nnjh637o8" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="2_v3gjy"]
 [ext_resource type="PackedScene" uid="uid://dcp3rwdcgfp5j" path="res://scenes/table/GameTable.tscn" id="4_jen06"]
+[ext_resource type="Shader" uid="uid://qtastkre2mte" path="res://assets/shader/pixelate.gdshader" id="5_2g00v"]
 [ext_resource type="PackedScene" uid="uid://u8x4h4ejwtkq" path="res://assets/environments/props/hospital/hospitalRoom.glb" id="5_blefk"]
 [ext_resource type="Shader" uid="uid://d0eixl5l5m8c5" path="res://assets/shader/Lens.gdshader" id="5_cius5"]
 [ext_resource type="Texture2D" uid="uid://b6rftkfr0rn73" path="res://assets/scratches2.png" id="6_kg8x7"]
@@ -55,6 +56,19 @@ shader_parameter/tint_color = Vector3(0.95, 1.03, 0.9)
 shader_parameter/tint_strength = 0.15
 shader_parameter/viewport_size_override = Vector2(0, 0)
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0aa8n"]
+shader = ExtResource("5_2g00v")
+shader_parameter/effect_strength = 1.0
+shader_parameter/gamma_adjust = 2.142
+shader_parameter/desired_screen_width = 977.177
+shader_parameter/dither_strength = 0.019
+shader_parameter/posterize_luma_levels = 11.564
+shader_parameter/color_grad_shadows = Color(0, 0.25, 0.25, 1)
+shader_parameter/color_grad_midtones = Color(0.5, 0, 0.5, 1)
+shader_parameter/color_grad_lights = Color(1, 1, 0, 1)
+shader_parameter/color_grad_midpoint = 0.1
+shader_parameter/color_grad_strength = 0.199
+
 [node name="MainMenu" type="Node3D"]
 script = ExtResource("1_menu")
 
@@ -81,6 +95,19 @@ layer = 128
 
 [node name="ColorRect" type="ColorRect" parent="Camera3D/CanvasLayer2"]
 material = SubResource("ShaderMaterial_m8347")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CanvasLayer3" type="CanvasLayer" parent="Camera3D"]
+layer = 128
+visible = false
+
+[node name="ColorRect" type="ColorRect" parent="Camera3D/CanvasLayer3"]
+material = SubResource("ShaderMaterial_0aa8n")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

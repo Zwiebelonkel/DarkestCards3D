@@ -93,21 +93,34 @@ func _drive_to_credits(drive: Node) -> void:
 		var across := route.point(route.LOG_DISTANCE + 3.0, offset) - start.origin
 		check(not drive.car.test_move(start, across * 0.15) and drive.car.test_move(start, across), "the log can be approached and blocks the route at offset %.2f" % offset)
 	var start_speed: float = drive.speed
+	var camera_start: Vector3 = drive.camera.position
+	var engine_stream := drive.engine.stream as AudioStreamMP3
+	check(drive.engine.playing and engine_stream != null and engine_stream.loop and engine_stream.resource_path == "res://assets/sounds/SFX/engine.mp3", "the car starts with the looping motor recording")
+	var engine_start_pitch: float = drive.engine.pitch_scale
+	var radio := drive.get_node("Car/Radio") as AudioStreamPlayer3D
+	var radio_bus := AudioServer.get_bus_index(radio.bus)
+	check(radio.playing and radio.stream.resource_path == "res://assets/sounds/ending.mp3", "the dashboard radio plays the ending song")
+	check(radio_bus > 0 and AudioServer.get_bus_send(radio_bus) == &"Music" and AudioServer.get_bus_effect(radio_bus, 0) is AudioEffectHighPassFilter, "only the radio passes through the high-pass before the music volume control")
 	Input.action_press("drive_accelerate")
 	Input.action_press("right")
 	await _physics_frames(40)
 	check(drive.speed > start_speed and drive.lane_offset > 7.55, "W accelerates and D moves toward the shoulder")
 	check(drive.cluster.kph == roundi(drive.speed * 3.6) and drive.wheel.rotation.z < 0.0, "the dashboard and wheel track the moving car")
+	check(not is_equal_approx(drive.engine.pitch_scale, engine_start_pitch), "the motor pitch responds to acceleration and gear changes")
+	check(not drive.camera.position.is_equal_approx(camera_start) and drive.camera.position.distance_to(drive._camera_rest) < 0.01, "driving adds a small camera vibration around the cockpit rest position")
 	Input.action_release("right")
 	Input.action_release("drive_accelerate")
-	Input.action_press("drive_brake")
-	await _physics_frames(95)
-	check(is_zero_approx(drive.speed) and drive.cluster.kph == 0, "S stops the car and the speedometer reads zero")
-	var stopped: Vector3 = drive.car.position
+	var s_key := InputEventKey.new()
+	s_key.physical_keycode = KEY_S
+	s_key.pressed = true
+	Input.parse_input_event(s_key)
+	var coast_start: float = drive.distance
+	await _physics_frames(40)
+	check(not InputMap.has_action("drive_brake") and drive.speed >= start_speed and drive.distance > coast_start, "holding S while coasting leaves the car moving")
+	s_key = s_key.duplicate()
+	s_key.pressed = false
+	Input.parse_input_event(s_key)
 	Input.action_press("left")
-	await _physics_frames(10)
-	check(stopped.is_equal_approx(drive.car.position), "turning at rest leaves the car stationary")
-	Input.action_release("drive_brake")
 	Input.action_press("drive_accelerate")
 	await _physics_frames(75)
 	check(drive.lane_offset < 4.0 and drive.wheel.rotation.z > 0.0, "A reaches the inside lane and turns the wheel left")
@@ -118,6 +131,8 @@ func _drive_to_credits(drive: Node) -> void:
 		last_distance = drive.distance
 		await get_tree().physics_frame
 	check(last_distance > 765.0, "the inside shoulder hits the physical fallen log after driving the full route")
+	check(is_instance_valid(drive) and drive.impact.playing and drive.impact.stream.resource_path == "res://assets/sounds/SFX/carCrash.mp3", "the collision plays the car crash sound")
+	check(is_instance_valid(drive) and not drive.engine.playing, "the motor loop stops at the impact")
 	Input.action_release("left")
 	Input.action_release("drive_accelerate")
 	var returning := await _wait_for_scene("res://scenes/ending/MercyReturn.tscn")
@@ -126,7 +141,14 @@ func _drive_to_credits(drive: Node) -> void:
 		Engine.time_scale = 1.0
 		return
 	var greeting = returning.get_node("SatanGreeting")
+	greeting.camera_duration = 30.0
+	greeting.finished.connect(func(): check(not greeting._camera_finished and returning.get_node("ReturnEnding").visible, "finishing the dialogue starts the ending immediately during the camera reveal"))
 	check(is_instance_valid(greeting) and is_instance_valid(greeting._fall), "the shaft replays on a slot that already landed")
+	var shaft: Node3D = greeting._fall
+	check(shaft.get_node("Falling").playing and shaft.get_node("Falling").stream.resource_path == "res://assets/sounds/SFX/falling.mp3", "falling audio starts with the shaft descent")
+	shaft.landed.connect(func():
+		check(not shaft.get_node("Falling").playing and shaft.get_node("Landing").playing and shaft.get_node("Landing").stream.resource_path == "res://assets/sounds/SFX/landing.mp3", "the fall sound stops and the landing sound starts at touchdown")
+	)
 	var lines := PackedStringArray()
 	deadline = Time.get_ticks_msec() + 15000
 	while Time.get_ticks_msec() < deadline and is_instance_valid(greeting):

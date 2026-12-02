@@ -1,7 +1,7 @@
 # Battle seals and status indicators
 
-Shiny grants show a persistent rainbow `+N` beside both printed stats on every
-recipient, including the source. It stays visible until the corresponding Shiny
+Shiny grants show a persistent rainbow `+N` beside both printed stats on the
+other living cards on the source's side. The bonus stays visible until its
 source dies or leaves that team. Each recipient remembers the latest grant from
 each source; surviving sources retain their own display contribution when another
 dies. Earned battle stats are unchanged by removing a source's display. The
@@ -30,9 +30,9 @@ dark outline and automatic fitting for longer values. Numbered seals dim the
 underlying artwork to a faint silhouette while keeping the colored rim bright;
 unnumbered seals retain the original icon brightness.
 
-`shiny_stat_bonus_test.tscn` checks persistent grants, separate sources, source
-death and survival saves, initial and duplicate snapshots, colors, visibility and
-spacing. It passes 53 headless checks and 72 rendered checks. Rendered captures
+`shiny_stat_bonus_test.tscn` checks grants between allies, mutual Holo grants,
+source death and survival saves, initial and duplicate snapshots, colors,
+visibility and spacing. Rendered captures
 include the actual tabletop camera with bonuses still visible after three seconds
 and their removal after the source dies. `insurance_badge_test.tscn` checks the
 live counter, ownership/state restoration, concealment and five-seal layout (21

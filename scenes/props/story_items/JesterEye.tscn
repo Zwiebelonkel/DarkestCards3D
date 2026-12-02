@@ -4,7 +4,7 @@
 [ext_resource type="Material" path="res://scenes/props/story_items/JesterEye_material_0.tres" id="material_0"]
 [ext_resource type="Material" path="res://scenes/props/story_items/JesterEye_material_1.tres" id="material_1"]
 
-[node name="JesterEye" type="Node3D"]
+[node name="JesterEye" type="Node3D" groups=["ps1_jitter_scope"]]
 metadata/display_bounds = AABB(-0.360044, -0.369303, -0.375, 0.720087, 0.738606, 0.75)
 metadata/source_model = "res://assets/environments/props/eye/eye.glb"
 

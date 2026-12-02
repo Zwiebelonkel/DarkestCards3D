@@ -21,6 +21,8 @@ const PRISONER_DIALOGUE_SCRIPT := preload("res://scripts/rooms/PrisonerDialogue.
 const BED_SEATING_SCRIPT := preload("res://scripts/props/BedSeating.gd")
 const AMBIENT_SCREAMS_SCRIPT := preload("res://scripts/main/AmbientScreams.gd")
 const IMPRISONED_NPC_SCRIPT := preload("res://scripts/main/ImprisonedNPCPresentation.gd")
+const ITEM_USE_SCRIPT := preload("res://scripts/props/StoryItemUse.gd")
+var _tray_item_use: Node3D
 const NPC_RESCUE_FACE_UVS := {
 	"angel": Vector2(0.5, 26.0 / 64.0),
 	"Dealer": Vector2(31.0 / 64.0, 27.0 / 64.0),
@@ -278,8 +280,10 @@ func _ready() -> void:
 	_setup_crypt_gate()
 	_setup_prisoner_dialogue()
 	_setup_progression_areas()
+	_setup_room_door_signs()
 	access_key_tray.context_available = _access_key_context_is_safe
-	access_key_tray.key_available = _can_use_access_key
+	access_key_tray.key_available = _can_activate_tray_item
+	access_key_tray.key_hint = _tray_item_hint
 	access_key_tray.key_requested.connect(_on_access_key_requested)
 	black_market_board.camera = main_camera
 	black_market_board.card_purchased.connect(_on_fusion_completed)
@@ -688,6 +692,9 @@ func _start_wakeup_blur(duration: float = -1.0) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_tray_item_use):
+		_tray_item_use.finished.disconnect(_on_tray_item_finished)
+		_tray_item_use.cancel()
 	_npc_rescue_intro_aborted = true
 	if _npc_rescue_intro_tween != null and _npc_rescue_intro_tween.is_valid():
 		_npc_rescue_intro_tween.kill()
@@ -706,6 +713,11 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _is_tray_item_busy():
+		if event.is_action_pressed("ui_cancel") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT):
+			_tray_item_use.cancel()
+		get_viewport().set_input_as_handled()
+		return
 	if _npc_rescue_intro_active:
 		return
 	if _greeting_active or _jumpscare_active:
@@ -798,6 +810,8 @@ func _debug_interaction_click(event: InputEvent) -> void:
 	)
 
 func _process(delta: float) -> void:
+	if _is_tray_item_busy():
+		return
 	if _try_start_playtime_encounter():
 		return
 	if _greeting_active or _jumpscare_active or _npc_rescue_intro_active:
@@ -813,7 +827,7 @@ func _process(delta: float) -> void:
 	level_progress.set_enabled(
 		not _loss_cinematic_active
 		and not _is_bed_busy()
-		and not _room_transition_active
+		and not _room_transition_active and not _is_tray_item_busy()
 		and not _pack_opening_blocks_screen_focus
 		and not _is_upgrade_collection_detail_open()
 		and not _is_fusion_workbench_busy()
@@ -865,6 +879,8 @@ func _setup_turn_arrows() -> void:
 
 
 func _can_turn(allow_interrupt: bool = true) -> bool:
+	if _is_tray_item_busy():
+		return false
 	if is_instance_valid(shotgun_encounter) and shotgun_encounter.is_busy():
 		return false
 	if _is_ritual_busy():
@@ -1079,6 +1095,8 @@ func _ease(t: float, kind: EaseKind) -> float:
 
 
 func _can_travel_between_rooms() -> bool:
+	if _is_tray_item_busy():
+		return false
 	if _is_ritual_busy():
 		return false
 	if _is_grave_vault_opening():
@@ -1183,7 +1201,7 @@ func _prisoner_context_is_safe() -> bool:
 	# Keep its own active conversation enabled while it locks navigation.
 	return (
 		GameCurrency.is_npc_rescued("prisoner") and _active_room == 2 and _crypt_gate_close and _active_side == 0
-		and _phase == Phase.IDLE and not _room_transition_active
+		and _phase == Phase.IDLE and not _room_transition_active and not _is_tray_item_busy()
 		and not _greeting_active and not _jumpscare_active and not _loss_cinematic_active
 		and not _door_key_view_active and not pause_menu.visible
 		and not pause_menu.settings_menu.visible and not get_tree().paused
@@ -1295,6 +1313,21 @@ func _setup_progression_areas() -> void:
 		room_return.set_interaction_enabled(false)
 
 
+func _setup_room_door_signs() -> void:
+	hub_door.destination_sign.configure("777", "slot_room")
+	hub_door.mount_destination_sign_toward(camera_pivot.global_position)
+	return_door.destination_sign.configure("Game Room", "slot_room")
+	return_door.mount_destination_sign_toward(room_camera_anchor.global_position)
+	var destinations := {"graveyard": "Exit", "basement": "Basement", "black_market": "Store"}
+	for area in progression_areas:
+		area.door.destination_sign.configure(str(destinations.get(area.area_id, area.display_name)), area.area_id)
+		area.door.mount_destination_sign_toward(camera_pivot.global_position)
+		if connected_rooms.has(area.room_index):
+			var room_return := connected_rooms[area.room_index].get_node("ReturnDoor") as HospitalDoor
+			room_return.destination_sign.configure("Game Room", area.area_id)
+			room_return.mount_destination_sign_toward(connected_rooms[area.room_index].get_node("CameraAnchor").global_position)
+
+
 func _is_progression_area_open() -> bool:
 	for area in progression_areas:
 		if area.is_open():
@@ -1317,6 +1350,8 @@ func _is_journal_active() -> bool:
 
 
 func _journal_context_is_safe() -> bool:
+	if _is_tray_item_busy():
+		return false
 	if _is_ritual_busy():
 		return false
 	if _is_grave_vault_opening():
@@ -1446,7 +1481,7 @@ func _is_boiler_dragging() -> bool:
 func _boiler_context_is_safe() -> bool:
 	return (
 		_active_room == 3 and _active_side in [0, 2] and _phase == Phase.IDLE
-		and not _room_transition_active and not _loss_cinematic_active
+		and not _room_transition_active and not _is_tray_item_busy() and not _loss_cinematic_active
 		and not _door_key_view_active and not pause_menu.visible
 		and not pause_menu.settings_menu.visible and not get_tree().paused
 		and not table_lobby.visible and not _pack_opening_blocks_screen_focus
@@ -1522,7 +1557,7 @@ func _update_basement_cat_context() -> void:
 	# disable its choice or interrupt the cat's walk on the following frame.
 	basement_cat.set_context(
 		_active_room == 3 and _active_side == 3 and _phase == Phase.IDLE
-		and not _room_transition_active and not _loss_cinematic_active
+		and not _room_transition_active and not _is_tray_item_busy() and not _loss_cinematic_active
 		and not _door_key_view_active and not pause_menu.visible
 		and not pause_menu.settings_menu.visible and not get_tree().paused
 		and not table_lobby.visible and not _pack_opening_blocks_screen_focus
@@ -1555,7 +1590,7 @@ func _angel_context_is_safe() -> bool:
 	# Keep the current dialog enabled while its own modal state locks the hub.
 	return (
 		GameCurrency.is_npc_rescued("angel") and _active_room == 0 and _active_side == 2
-		and _phase == Phase.IDLE and not _room_transition_active
+		and _phase == Phase.IDLE and not _room_transition_active and not _is_tray_item_busy()
 		and not _loss_cinematic_active and not _door_key_view_active
 		and not pause_menu.visible and not pause_menu.settings_menu.visible
 		and not table_lobby.visible and not get_tree().paused
@@ -1588,7 +1623,7 @@ func _jester_context_is_safe() -> bool:
 		is_instance_valid(graveyard_jester)
 		and GameCurrency.is_npc_rescued("jester")
 		and _active_room == 2 and not _crypt_gate_close and _active_side == graveyard_jester.view_side
-		and _phase == Phase.IDLE and not _room_transition_active
+		and _phase == Phase.IDLE and not _room_transition_active and not _is_tray_item_busy()
 		and not _loss_cinematic_active and not _door_key_view_active
 		and not pause_menu.visible and not pause_menu.settings_menu.visible
 		and not table_lobby.visible and not get_tree().paused
@@ -1679,7 +1714,7 @@ func _update_underground_vault_interaction() -> void:
 
 func _ritual_context_is_safe() -> bool:
 	return (_active_room == 5 and _active_side == 0 and _phase == Phase.IDLE
-		and not _room_transition_active and not _loss_cinematic_active
+		and not _room_transition_active and not _is_tray_item_busy() and not _loss_cinematic_active
 		and not _door_key_view_active and not pause_menu.visible
 		and not pause_menu.settings_menu.visible and not get_tree().paused
 		and not table_lobby.visible and not _pack_opening_blocks_screen_focus
@@ -1803,7 +1838,7 @@ func _dealer_context_is_safe() -> bool:
 		is_instance_valid(black_market_board)
 		and GameCurrency.is_npc_rescued("dealer")
 		and _active_room == 4 and _active_side == black_market_board.view_side
-		and _phase == Phase.IDLE and not _room_transition_active
+		and _phase == Phase.IDLE and not _room_transition_active and not _is_tray_item_busy()
 		and not _loss_cinematic_active and not _door_key_view_active
 		and not pause_menu.visible and not pause_menu.settings_menu.visible
 		and not table_lobby.visible and not get_tree().paused
@@ -1835,7 +1870,7 @@ func _update_fusion_workbench_interaction() -> void:
 		return
 	fusion_workbench.set_interaction_enabled(
 		_active_room == 1 and _active_side == fusion_workbench.view_side
-		and _phase == Phase.IDLE and not _room_transition_active
+		and _phase == Phase.IDLE and not _room_transition_active and not _is_tray_item_busy()
 		and not _loss_cinematic_active and not pause_menu.visible
 		and not table_lobby.visible and not get_tree().paused
 		and not _is_table_match_active() and not _is_upgrade_collection_detail_open()
@@ -1848,7 +1883,7 @@ func _update_upgrade_collection_interaction() -> void:
 		return
 	upgrade_collection.set_interaction_enabled(
 		_active_room == 1 and _active_side == upgrade_collection.view_side
-		and _phase == Phase.IDLE and not _room_transition_active
+		and _phase == Phase.IDLE and not _room_transition_active and not _is_tray_item_busy()
 		and not _loss_cinematic_active and not pause_menu.visible
 		and not table_lobby.visible and not get_tree().paused
 		and not _is_journal_active()
@@ -1884,8 +1919,86 @@ func _on_slot_room_key_requested(wait_for_wakeup: bool = false) -> void:
 
 func _access_key_context_is_safe() -> bool:
 	return ((_active_room == 0 and _can_turn(false))
+		or _can_play_tray_item(CollectionManager.PUMP_REWARD_CARD_ID)
+		or _can_play_tray_item(CollectionManager.BOILER_REWARD_CARD_ID)
 		or _can_use_access_key(CollectionManager.PUMP_REWARD_CARD_ID)
 		or _can_use_access_key(CollectionManager.BOILER_REWARD_CARD_ID))
+
+
+func _is_tray_item_busy() -> bool:
+	return is_instance_valid(_tray_item_use) and _tray_item_use.active
+
+
+func _can_activate_tray_item(card_id: String) -> bool:
+	return _can_use_access_key(card_id) or _can_play_tray_item(card_id)
+
+
+func _can_play_tray_item(card_id: String) -> bool:
+	if card_id not in [CollectionManager.BOILER_REWARD_CARD_ID, CollectionManager.PUMP_REWARD_CARD_ID]:
+		return false
+	if CollectionManager.get_amount(card_id) <= 0 or not _can_turn(false) or not main_camera.is_current() or _door_key_view_active:
+		return false
+	# Reserve each recipient's viewpoint for its real exchange, including after
+	# completion. Facing away or standing elsewhere allows the cosmetic gesture.
+	if card_id == CollectionManager.BOILER_REWARD_CARD_ID:
+		return not (_active_room == 2 and not _crypt_gate_close and _active_side == graveyard_jester.view_side)
+	return not (_active_room == 2 and _crypt_gate_close and _active_side == 0)
+
+
+func _tray_item_hint(hovered_id: String) -> String:
+	var ids: Array[String] = []
+	if hovered_id.is_empty():
+		ids.assign([CollectionManager.BOILER_REWARD_CARD_ID, CollectionManager.PUMP_REWARD_CARD_ID])
+	else:
+		ids.append(hovered_id)
+	for id in ids:
+		if _can_play_tray_item(id):
+			return "Jester-Auge werfen." if id == CollectionManager.BOILER_REWARD_CARD_ID else "Ein Blatt Klopapier abreißen."
+		if id == CollectionManager.BOILER_REWARD_CARD_ID and _can_use_access_key(id):
+			return "Jester-Auge beim Jester verwenden."
+		if id == CollectionManager.PUMP_REWARD_CARD_ID and _can_use_access_key(id):
+			return "Klopapier beim Gefangenen verwenden."
+	return ""
+
+
+func _play_tray_item(card_id: String) -> void:
+	if not _can_play_tray_item(card_id):
+		return
+	var visible_pose := main_camera.global_transform
+	var visible_fov := main_camera.fov
+	screen_camera_focus.set_context(_active_side, false)
+	screen_camera_focus.release_camera()
+	_claim_shared_camera_for_hub_rotation(false)
+	main_camera.global_transform = visible_pose
+	main_camera.fov = visible_fov
+	if not is_instance_valid(_tray_item_use):
+		_tray_item_use = ITEM_USE_SCRIPT.new()
+		_tray_item_use.name = "StoryItemUse"
+		add_child(_tray_item_use)
+		_tray_item_use.finished.connect(_on_tray_item_finished)
+	if not _tray_item_use.play(card_id, main_camera):
+		return
+	_pending_direction = 0
+	access_key_tray.set_enabled(false)
+	level_progress.set_enabled(false)
+	pause_menu.set_cinematic_locked(true)
+	_set_journal_input_blocked(true)
+	_update_active_scene_interaction()
+	_update_room_door_interaction()
+	turn_arrows.refresh()
+
+
+func _on_tray_item_finished() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	_pending_direction = 0
+	_cinematic_input_block_frame = Engine.get_process_frames() + 1
+	pause_menu.set_cinematic_locked(false)
+	_set_journal_input_blocked(false)
+	_update_active_scene_interaction()
+	_update_room_door_interaction()
+	_update_screen_camera_focus_context()
+	turn_arrows.refresh()
 
 
 func _can_use_access_key(card_id: String) -> bool:
@@ -1923,6 +2036,9 @@ func _show_jester_trade_reward(instance: Dictionary) -> void:
 
 
 func _on_access_key_requested(card_id: String, wait_for_wakeup: bool = false) -> void:
+	if _can_play_tray_item(card_id):
+		_play_tray_item(card_id)
+		return
 	if card_id == CollectionManager.BOILER_REWARD_CARD_ID:
 		if not _can_use_access_key(card_id):
 			return
@@ -2454,7 +2570,7 @@ func _update_active_scene_interaction() -> void:
 	]
 
 	for side_index in range(interactive_roots.size()):
-		var active := not is_instance_valid(_playtime_encounter) and not _greeting_active and not _jumpscare_active and _active_room == 0 and not _room_transition_active and not _door_key_view_active and not _is_journal_active() and not _is_progression_area_open() and side_index == _active_side
+		var active := not is_instance_valid(_playtime_encounter) and not _greeting_active and not _jumpscare_active and _active_room == 0 and not _room_transition_active and not _is_tray_item_busy() and not _door_key_view_active and not _is_journal_active() and not _is_progression_area_open() and side_index == _active_side
 		if side_index == 3:
 			active = active and GameCurrency.is_npc_rescued("angel")
 		for root_name in interactive_roots[side_index]:
@@ -2521,7 +2637,7 @@ func _update_screen_camera_focus_context() -> void:
 		(board_active or hub_screen_active or wall_screen_active or forge_screen_active or secret_input_active or _jester_context_is_safe() or _black_market_context_is_safe() or _dealer_context_is_safe() or _boiler_context_is_safe() or _pump_control_context_is_safe() or _ritual_context_is_safe())
 		and not _is_bed_busy()
 		and not _is_progression_area_open()
-		and not _room_transition_active
+		and not _room_transition_active and not _is_tray_item_busy()
 		and not _door_key_view_active
 		and not access_key_tray.is_expanded()
 		and not _loss_cinematic_active

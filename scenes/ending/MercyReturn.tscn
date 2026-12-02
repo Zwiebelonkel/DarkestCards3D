@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ending/MercyReturn.gd" id="Return"]
 [ext_resource type="FontFile" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="2"]
@@ -8,7 +8,6 @@
 [ext_resource type="Material" path="res://assets/characters/satan/eye_glow.tres" id="Eyes"]
 [ext_resource type="PackedScene" path="res://scenes/fx/DirtyLensLayer.tscn" id="Lens"]
 [ext_resource type="PackedScene" path="res://scenes/fx/RetroColorLayer.tscn" id="Grade"]
-[ext_resource type="AudioStream" path="res://assets/sounds/SFX/crateThrow.mp3" id="Impact"]
 
 [sub_resource type="Environment" id="DarkRoom"]
 background_mode = 1
@@ -43,12 +42,6 @@ texture = ExtResource("Satan")
 hframes = 25
 script = ExtResource("Animate")
 fps = 15.0
-
-[node name="Impact" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("Impact")
-pitch_scale = 0.63
-bus = &"SFX"
-autoplay = true
 
 [node name="SatanGreeting" type="Node3D" parent="."]
 script = ExtResource("Greeting")

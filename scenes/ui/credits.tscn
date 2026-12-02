@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3 uid="uid://cxauh31wj4ndp"]
+[gd_scene load_steps=10 format=3 uid="uid://cxauh31wj4ndp"]
 
 [ext_resource type="Script" uid="uid://bnvhah55a1rbk" path="res://scripts/ui/Credits.gd" id="1"]
 [ext_resource type="AudioStream" uid="uid://gduppdw0kgyf" path="res://assets/sounds/ending.mp3" id="2"]
 [ext_resource type="FontFile" uid="uid://byj0nnjh637o8" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="2_pqmjv"]
+[ext_resource type="Shader" uid="uid://qtastkre2mte" path="res://assets/shader/pixelate.gdshader" id="4_e5ls7"]
 
 [sub_resource type="Gradient" id="FadeGradient"]
 offsets = PackedFloat32Array(0, 0.13, 0.84, 1)
@@ -29,6 +30,19 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.42, 0.33, 0.21, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_y0bee"]
+shader = ExtResource("4_e5ls7")
+shader_parameter/effect_strength = 1.0
+shader_parameter/gamma_adjust = 3.584
+shader_parameter/desired_screen_width = 931.946
+shader_parameter/dither_strength = 0.005
+shader_parameter/posterize_luma_levels = 6.0
+shader_parameter/color_grad_shadows = Color(0, 0.25, 0.25, 1)
+shader_parameter/color_grad_midtones = Color(0.5, 0, 0.5, 1)
+shader_parameter/color_grad_lights = Color(1, 1, 0, 1)
+shader_parameter/color_grad_midpoint = 0.25
+shader_parameter/color_grad_strength = 0.0
 
 [node name="Credits" type="Control"]
 layout_mode = 3
@@ -105,3 +119,15 @@ unique_name_in_owner = true
 stream = ExtResource("2")
 pitch_scale = 0.96
 bus = &"Music"
+
+[node name="CanvasLayer3" type="CanvasLayer" parent="."]
+layer = 128
+
+[node name="ColorRect" type="ColorRect" parent="CanvasLayer3"]
+material = SubResource("ShaderMaterial_y0bee")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

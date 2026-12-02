@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3 uid="uid://b5it3dha7wsec"]
+[gd_scene load_steps=5 format=3 uid="uid://b5it3dha7wsec"]
 
 [ext_resource type="Script" uid="uid://tknw7b0t7cw0" path="res://scripts/props/HospitalDoor.gd" id="1_door"]
 [ext_resource type="PackedScene" uid="uid://d3fr0t8j4yw4l" path="res://assets/environments/props/door/hospitalDoor.glb" id="2_model"]
+[ext_resource type="PackedScene" path="res://scenes/props/DoorDestinationSign.tscn" id="3_sign"]
 
 [sub_resource type="BoxShape3D" id="BoxShape_doorway"]
 size = Vector3(1.65748, 3.15792, 0.32)
@@ -16,6 +17,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0498576, -0.00735364, 0.01
 
 [node name="Hinge" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.828943, 0, 0.06155)
+
+[node name="DestinationSign" parent="Hinge" instance=ExtResource("3_sign")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0.828943, 2.25, 0.07)
 
 [node name="DoorwayArea" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00020327, 1.57896, 0)

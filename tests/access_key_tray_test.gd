@@ -7,6 +7,7 @@ class FailingCollection extends "res://scripts/autoload/CollectionManager.gd":
 
 const KEYS: Array[String] = ["slot_room_key", "black_market_access", "graveyard_key", "basement_key"]
 const AREAS: Array[String] = ["slot_room", "black_market", "graveyard", "basement"]
+const DESTINATIONS: Array[String] = ["777", "Store", "Exit", "Basement"]
 
 var checks := 0
 var failures := 0
@@ -69,6 +70,27 @@ func _run() -> void:
 	tray.key_requested.connect(func(card_id: String): requests.append(card_id))
 	_move_pointer(Vector2(640, 360))
 	await _settle(0.45)
+	for index in range(KEYS.size()):
+		var entrance := _door_for(KEYS[index])
+		var sign := entrance.destination_sign
+		check(sign.lettering.text == DESTINATIONS[index] and sign.is_visible_in_tree() and sign.get_parent() == entrance.hinge, KEYS[index] + " mounts the supplied destination sign on the moving door leaf")
+		check(sign.lettering.auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED, KEYS[index] + " preserves the requested English sign text in every language")
+		check(sign.global_basis.z.normalized().dot(main.camera_pivot.global_position - sign.global_position) > 0.0, KEYS[index] + " entrance sign faces the player in the hub, outside the connector")
+		var plate_front := -INF
+		for node in sign.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			var bounds: AABB = (sign.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
+			plate_front = maxf(plate_front, bounds.end.z)
+		check(is_finite(plate_front) and sign.lettering.position.z > plate_front, KEYS[index] + " lettering sits in front of the supplied plate geometry without clipping")
+		check(not sign.powered and sign.lettering.modulate == sign.DARK_TEXT and not sign.glow.visible, KEYS[index] + " lettering starts dark with no glow")
+		var back_sign := _return_for(KEYS[index]).destination_sign
+		check(back_sign.lettering.text == "Game Room" and back_sign.access_area_id == AREAS[index] and not back_sign.powered, KEYS[index] + " return door identifies the hub and shares the same saved activation")
+		var room_center := main.room_camera_anchor.global_position
+		for area in main.progression_areas:
+			if area.area_id == AREAS[index]:
+				room_center = main.connected_rooms[area.room_index].get_node("CameraAnchor").global_position
+		check(back_sign.global_basis.z.normalized().dot(room_center - back_sign.global_position) > 0.0, KEYS[index] + " return sign faces the player inside its destination room")
+	await _capture("signs-dark")
 	check(tray.get_parent() == main.main_camera and not tray.is_expanded(), "the real 3D key tray starts folded beneath the exploration camera")
 	check(tray._key_tiles.is_empty() and tray.empty_label.visible, "combat ownership alone leaves the key tray empty")
 	CollectionManager.add_card(KEYS[0])
@@ -77,6 +99,8 @@ func _run() -> void:
 	for card_id in KEYS.slice(1):
 		CollectionManager.add_card(card_id)
 	await _settle()
+	for card_id in KEYS:
+		check(not _door_for(card_id).destination_sign.powered, card_id + " ownership alone leaves its sign dark")
 	check(_tile_ids() == _sorted(KEYS), "all four owned unused access keys appear together")
 	await _check_hover_and_gates()
 	await _check_world_focus()
@@ -88,6 +112,14 @@ func _run() -> void:
 	check(tray._key_tiles.is_empty() and not tray.visible and not tray._can_display(), "after all four activations the entire tray and its hinges disappear and cannot receive input")
 	CollectionManager.reload_profile()
 	await _settle()
+	for card_id in KEYS:
+		var sign := _door_for(card_id).destination_sign
+		check(sign.powered and sign._flicker_tween == null and sign.lettering.modulate == sign.LIT_TEXT, card_id + " reload preserves steady light without repeating the flicker")
+		var restored := (load("res://scenes/props/DoorDestinationSign.tscn") as PackedScene).instantiate() as DoorDestinationSign
+		add_child(restored)
+		restored.configure(sign.lettering.text, sign.access_area_id)
+		check(restored.powered and restored._flicker_tween == null and restored.glow.visible, card_id + " a fresh scene restores the saved illuminated destination immediately")
+		restored.queue_free()
 	check(CollectionManager.get_unused_access_key_ids().is_empty() and tray._key_tiles.is_empty() and not tray.visible, "reload keeps the completed key tray hidden")
 	var wall_preserved := true
 	for card_id in KEYS:
@@ -110,6 +142,12 @@ func _run() -> void:
 	await _click_at(main.main_camera.unproject_position(basement_door.doorway_area.global_position))
 	check(main._room_transition_active, "an explicitly used basement key permits a normal physical doorway click")
 	check(await _wait_until(func(): return main._active_room == 3 and not main._room_transition_active), "normal doorway travel reaches the basement after tray activation")
+	check(main.connected_rooms[3].get_node("ReturnDoor").destination_sign.powered, "the visited basement's return sign stays lit after actual travel")
+	check(SaveSlots.reset_slot(SaveSlots.active_slot) == OK, "the real save-slot reset publishes a completed new profile")
+	await _settle()
+	for card_id in KEYS:
+		var sign := _door_for(card_id).destination_sign
+		check(not sign.powered and sign._flicker_tween == null and sign.lettering.modulate == sign.DARK_TEXT and not sign.glow.visible, card_id + " a new profile resets its lettering and glow")
 	_finish()
 
 
@@ -222,8 +260,13 @@ func _use_key_in_main(card_id: String) -> void:
 	await _click_at(point)
 	check(requests.size() == request_count + 1 and requests.back() == card_id and main._room_transition_active, card_id + " real left click requests exactly its own door reveal")
 	check(not tray.is_expanded() and not CollectionManager.is_access_key_used(card_id), card_id + " remains unused until the camera finishes looking at its door")
+	check(not door.destination_sign.powered, card_id + " sign stays dark throughout the camera's key approach")
+	check(await _wait_until(func(): return CollectionManager.is_access_key_used(card_id)), card_id + " key activation reaches the door-opening moment")
+	check(door.destination_sign.powered and door.destination_sign._flicker_tween != null, card_id + " first successful opening starts one short lettering flicker")
 	check(await _wait_until(func(): return not main._room_transition_active), card_id + " door reveal finishes within bounded time")
 	await _settle()
+	check(door.destination_sign._flicker_tween == null and door.destination_sign.lettering.modulate == door.destination_sign.LIT_TEXT, card_id + " flicker settles into permanent light")
+	check(_return_for(card_id).destination_sign.powered, card_id + " successful opening also illuminates the return sign")
 	var target := door.doorway_area.global_position
 	var projected := main.main_camera.unproject_position(target)
 	check(CollectionManager.is_access_key_used(card_id) and not tray._key_tiles.has(card_id) and not door.locked, card_id + " successful reveal opens access and removes its tray tile")
@@ -232,6 +275,7 @@ func _use_key_in_main(card_id: String) -> void:
 	await _capture("opened-" + card_id)
 	main._on_access_key_requested(card_id)
 	check(not main._room_transition_active, card_id + " duplicate activation cannot replay the camera sequence")
+	check(door.destination_sign._flicker_tween == null, card_id + " repeated key actions do not replay the sign flicker")
 
 
 func _door_for(card_id: String) -> HospitalDoor:
@@ -241,6 +285,15 @@ func _door_for(card_id: String) -> HospitalDoor:
 	for area in main.progression_areas:
 		if area.area_id == area_id:
 			return area.door
+	return null
+
+
+func _return_for(card_id: String) -> HospitalDoor:
+	if card_id == "slot_room_key":
+		return main.return_door
+	for area in main.progression_areas:
+		if area.area_id == CollectionManager.get_access_key_area_id(card_id):
+			return main.connected_rooms[area.room_index].get_node("ReturnDoor") as HospitalDoor
 	return null
 
 

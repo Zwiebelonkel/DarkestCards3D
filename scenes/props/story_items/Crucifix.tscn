@@ -5,7 +5,7 @@
 [ext_resource type="Material" path="res://scenes/props/story_items/Crucifix_material_1.tres" id="material_1"]
 [ext_resource type="Material" path="res://scenes/props/story_items/Crucifix_material_2.tres" id="material_2"]
 
-[node name="Crucifix" type="Node3D"]
+[node name="Crucifix" type="Node3D" groups=["ps1_jitter_scope"]]
 metadata/display_bounds = AABB(-0.375, -0.495555, -0.0327638, 0.75, 0.991111, 0.0655275)
 metadata/source_model = "res://assets/environments/props/cruzifix/cross.glb"
 

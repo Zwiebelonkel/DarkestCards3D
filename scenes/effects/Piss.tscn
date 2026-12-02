@@ -31,7 +31,7 @@ material = SubResource("StandardMaterial3D_g3vb1")
 size = 0.47
 curve = SubResource("Curve_hf4af")
 
-[node name="Piss" type="Node3D"]
+[node name="Piss" type="Node3D" groups=["ps1_jitter_exempt"]]
 script = ExtResource("1_38vj7")
 
 [node name="PissParticles" type="GPUParticles3D" parent="."]

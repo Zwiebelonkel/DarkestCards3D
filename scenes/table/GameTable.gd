@@ -22,6 +22,7 @@ const CHICK_GROWTH_TURNS := 10 # Five full rounds: one turn from each side.
 const DIAGNOSTICS := preload("res://scripts/autoload/SessionDiagnostics.gd")
 const EVENT_DECK_RULES := preload("res://scripts/events/EventDeck.gd")
 const EVENT_HAND_UI := preload("res://scripts/ui/EventHandUI.gd")
+const BLOCKED_EVENT_TARGET_NOTICE := "Geblockte Karten können nicht als Eventziel gewählt werden."
 const EVENT_PISS_SCENE := preload("res://scenes/effects/Piss.tscn")
 const RANDOM_DAMAGE_COIN_SCENE := preload("res://scenes/effects/RandomDamageCoin.tscn")
 const POISON_SYRINGE_SCENE := preload("res://scenes/effects/PoisonSyringe.tscn")
@@ -203,6 +204,12 @@ var _offline_board: Node3D
 var _training_hud: Node3D
 var _training_damage_log: Label3D
 var _training_hits: Array[String] = []
+var _combat_history: Array[Dictionary] = []
+var _combat_seconds := 0.0
+var _combat_turn := 0
+var _broadcast_log_count := 0
+var _guest_log_draws := {}
+@onready var _combat_scroll := preload("res://scripts/ui/CombatLogScroll.gd").new()
 
 @onready var menu_root: Node3D = $MenuRoot
 @onready var mode_buttons: Node3D = $MenuRoot/ModeButtons
@@ -424,6 +431,12 @@ func _ready() -> void:
 	_ensure_effect_overview()
 	_setup_spectator_exit_button()
 	_setup_event_presentation()
+	_combat_scroll.name = "CombatLog"
+	_combat_scroll.history = _combat_history
+	_combat_scroll.visor = table_camera.get_node_or_null("LevelProgress") as LevelProgress
+	if _combat_scroll.visor != null:
+		_combat_scroll.visor.combat_log_scroll = _combat_scroll
+	table_camera.add_child(_combat_scroll)
 	Localization.locale_changed.connect(_on_locale_changed)
 	SettingsManager.presentation_settings_changed.connect(_on_presentation_settings_changed)
 
@@ -473,7 +486,18 @@ func _on_locale_changed() -> void:
 	_refresh_event_hand()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _table_state == TableState.PLAYING:
+		_combat_seconds += delta
+	_combat_scroll.concealed = not _game_over and not _online_is_spectator and int(_piss_hidden_turns["player"]) > 0
+	_combat_scroll.enemy_side = "player" if _online_mode and not _online_is_host and not _online_is_spectator else "enemy"
+	_combat_scroll.visible = (
+		not _combat_history.is_empty() and _table_state in [TableState.PLAYING, TableState.GAME_OVER]
+		and is_visible_in_tree() and not _journal_input_blocked and not _loss_exit_running
+		and get_viewport().get_camera_3d() == table_camera
+		and not _is_online_match_exiting() and (not is_instance_valid(shotgun_finisher) or not shotgun_finisher.is_busy())
+		and (_combat_scroll.visor == null or _combat_scroll.visor._can_display())
+	)
 	_refresh_event_hand()
 	_refresh_swarm_multipliers()
 	_refresh_shiny_stat_bonuses()
@@ -493,6 +517,58 @@ func set_journal_input_blocked(blocked: bool) -> void:
 	if blocked and _effect_overview != null:
 		_effect_overview.hide_overview()
 	_refresh_event_hand()
+
+
+func _log_side(side: String) -> Variant:
+	if _online_mode:
+		return _get_fighter_name_argument(side)
+	return Localization.localized_arg("Spieler" if side == "player" else "Gegner")
+
+
+func _log_card(card: Card3D) -> Dictionary:
+	var slot := _find_slot_of(card)
+	return {"card": str(card.card_data.get("name", "?")), "slot": int(slot.get("index", -1)) + 1, "side": slot.get("side", "")}
+
+
+func _log_combat(source: String, args: Array = [], heading: bool = false, side: String = "") -> void:
+	if _table_state not in [TableState.PLAYING, TableState.GAME_OVER] or (_online_mode and not _online_is_host):
+		return
+	if side.is_empty():
+		for arg: Variant in args:
+			if arg is Dictionary and arg.has("card"):
+				side = str(arg.get("side", ""))
+				break
+	_combat_history.append({"seconds": int(_combat_seconds), "source": source, "args": args, "heading": heading, "side": side})
+
+
+func _log_turn() -> void:
+	_combat_turn += 1
+	_log_combat("Zug %d · %s", [_combat_turn, _log_side(_current_turn)], true, _current_turn)
+
+
+func _log_hit(card: Card3D, result: Dictionary, cause: String, actor_side: String = "") -> void:
+	var name_arg := _log_card(card)
+	_log_combat("%s · %s verliert %d LP", [Localization.localized_arg(cause), name_arg, int(result.get("damage", 0))], false, actor_side)
+	if result.get("shield_blocked", false):
+		_log_combat("%s · %s", [name_arg, Localization.localized_arg("Shield First Hit")])
+	var survival := str(result.get("survival_effect", ""))
+	if not survival.is_empty():
+		_log_combat("%s · %s", [name_arg, Localization.localized_arg("Last Stand" if survival == "last_stand" else "Grave Return")])
+
+
+func _log_effect(card: Card3D, effect: String, actor_side: String = "") -> void:
+	_log_combat("%s · %s", [_log_card(card), Localization.localized_arg(effect)], false, actor_side)
+
+
+func _remember_log_draw(side: String, cards: Array) -> void:
+	# The public row records the draw. Only its owner sees the card names.
+	if _combat_history.is_empty() or (side == "enemy" and not _online_mode):
+		return
+	var names := PackedStringArray()
+	for card: Dictionary in cards:
+		names.append(str(card.name))
+	var private_draws := _combat_scroll.personal_draws if side == "player" else _guest_log_draws
+	private_draws[_combat_history.size() - 1] = names
 
 
 func is_journal_available() -> bool:
@@ -714,6 +790,7 @@ func _start_match() -> void:
 		enemy_pool = _limit_deck_size(enemy_pool, deck_size)
 		_player_deck = DeckManager.prepare_match_deck(player_pool, DeckManager.get_starting_deck_indices(), CollectionManager.get_starting_hand_slot_count(), deck_size)
 	_enemy_deck = enemy_pool
+	_log_combat("Kampfbeginn", [], true)
 	_initialize_event_deck()
 	_deal_starting_event_hands()
 
@@ -727,6 +804,7 @@ func _start_match() -> void:
 	_rebuild_stack_visual("enemy")
 
 	_update_status_for_current_turn()
+	_log_turn()
 	_training_hud.visible = _local_mode == "training"
 
 
@@ -893,12 +971,15 @@ func _deal_starting_event_hands() -> void:
 	if _event_deck.size() < hand_size * 2:
 		return
 	_starting_events_dealt = true
+	_log_combat("Beide Seiten ziehen je %d Eventkarten.", [hand_size])
 	# Alternate recipients so both players draw from the same shuffled pool.
 	# Opening cards are immediately available on the owner's first turn;
 	# they must not display the next-turn notice used for kill rewards.
 	for index in range(hand_size):
 		for side: String in ["player", "enemy"]:
 			_event_hand(side).append(EVENT_DECK_RULES.draw(_event_deck, _event_discard, _rng))
+	for side: String in ["player", "enemy"]:
+		_remember_log_draw(side, _event_hand(side))
 
 
 func _setup_event_presentation() -> void:
@@ -1003,6 +1084,8 @@ func _draw_event_card(side: String) -> Dictionary:
 	if event.is_empty():
 		return {}
 	_event_hand(side).append(event)
+	_log_combat("%s zieht eine Eventkarte.", [_log_side(side)], false, side)
+	_remember_log_draw(side, [event])
 	if side == "player":
 		_set_event_notice("%s gezogen · Ab deinem nächsten Zug ausspielbar", [Localization.localized_arg(str(event.get("name", "Event")))])
 	return event
@@ -1011,6 +1094,9 @@ func _draw_event_card(side: String) -> Dictionary:
 func _award_event_for_death(victim: Card3D) -> void:
 	if not is_instance_valid(victim) or not victim.is_dead() or (_online_mode and not _online_is_host):
 		return
+	if not victim.has_meta("combat_log_death"):
+		victim.set_meta("combat_log_death", true)
+		_log_combat("%s fällt.", [_log_card(victim)])
 	_spread_eternal_suffering_on_death(victim)
 	_award_insurance_for_death(victim)
 	_refresh_shiny_stat_bonuses()
@@ -1030,6 +1116,7 @@ func _award_insurance_for_death(victim: Card3D) -> void:
 	if side.is_empty():
 		return
 	victim.set_meta("insurance_death_awarded", true)
+	_log_combat("%s · %s × %d", [_log_card(victim), Localization.localized_arg("Insurance"), victim.insurance_hits])
 	_insurance_reward_totals[side] += victim.insurance_hits
 	_claim_insurance_rewards()
 
@@ -1069,6 +1156,7 @@ func _spread_eternal_suffering_on_death(victim: Card3D) -> void:
 		if not is_instance_valid(neighbor) or neighbor.is_dead():
 			continue
 		neighbor.apply_poison(victim.eternal_suffering_damage, 3)
+		_log_effect(neighbor, "Poison")
 		_spawn_effect_vfx(neighbor, poison_vfx_scene)
 
 
@@ -1118,6 +1206,9 @@ func _on_event_target_clicked(side: String, slot: int) -> void:
 		var card := _get_card_from_slot(side, slot)
 		if not is_instance_valid(card) or card.is_dead():
 			return
+		if card.is_event_blocked():
+			_set_event_notice(BLOCKED_EVENT_TARGET_NOTICE)
+			return
 		if not is_instance_valid(_rearrange_first_card):
 			_rearrange_first_card = card
 			card.set_selected(true)
@@ -1146,7 +1237,9 @@ func _event_target_error(side: String, event: Dictionary, target_slot: int, seco
 		var second := _get_card_from_slot(side, second_slot)
 		if target_slot == second_slot or not is_instance_valid(first) or not is_instance_valid(second):
 			return "Wähle zwei verschiedene eigene Karten auf dem Tisch."
-		return "Wähle zwei lebende eigene Karten." if first.is_dead() or second.is_dead() else ""
+		if first.is_dead() or second.is_dead():
+			return "Wähle zwei lebende eigene Karten."
+		return BLOCKED_EVENT_TARGET_NOTICE if first.is_event_blocked() or second.is_event_blocked() else ""
 	if second_slot != -1:
 		return "Dieses Event benötigt nur ein Ziel."
 	if str(event.get("id", "")) == "piss_event":
@@ -1159,6 +1252,8 @@ func _event_target_error(side: String, event: Dictionary, target_slot: int, seco
 	var target := _get_card_from_slot(target_side, target_slot)
 	if not is_instance_valid(target) or target.is_dead():
 		return "Wähle eine lebende Karte auf dem Tisch."
+	if target.is_event_blocked():
+		return BLOCKED_EVENT_TARGET_NOTICE
 	if event.get("id") == "heal_event" and target.current_hp >= target.max_hp:
 		return "Diese Karte ist bereits vollständig geheilt."
 	return ""
@@ -1181,28 +1276,37 @@ func _try_play_event(side: String, uid: String, target_slot: int = -1, second_sl
 	var target := _get_card_from_slot(target_side, target_slot)
 	match str(event.get("id", "")):
 		"rearrange_event":
+			_log_combat("%s · %s · %s ↔ %s", [_log_side(side), Localization.localized_arg(str(event.name)), _log_card(target), _log_card(_get_card_from_slot(side, second_slot))], false, side)
 			_clear_rearrange_target()
 			_swap_event_slots(side, target_slot, second_slot)
 		"heal_event":
+			_log_event(side, event, target)
 			var missing_hp := maxi(target.max_hp - target.current_hp, 0)
 			target.heal(missing_hp)
 			_spawn_heal_from_card(target, missing_hp)
 		"piss_event":
+			_log_event(side, event)
 			_piss_hidden_turns[target_side] = maxi(int(_piss_hidden_turns[target_side]), int(event.get("hidden_turns", 2)))
 			_refresh_piss_visibility()
 		"switch":
+			_log_event(side, event)
 			var player_index := _rng.randi_range(0, _player_deck.size() - 1)
 			var enemy_index := _rng.randi_range(0, _enemy_deck.size() - 1)
 			var swapped := _player_deck[player_index]
 			_player_deck[player_index] = _enemy_deck[enemy_index]
 			_enemy_deck[enemy_index] = swapped
 		"block":
+			_log_event(side, event, target)
 			target.apply_event_block(int(event.get("block_turns", 2)))
 		"steel":
+			_log_event(side, event, target)
 			_steal_event_target(side, target_side, target_slot, target)
 		"strength_120", "strength_150", "strength_200":
+			_log_event(side, event, target)
 			target.apply_event_strength(float(event.get("multiplier", 1.2)))
-			_spawn_heal_from_card(target)
+			target.show_strength_sweep()
+			if _online_mode and _online_is_host:
+				_broadcast_online_blood(target, "strength_sweep", 1.0, false, 0)
 		_:
 			return false
 	_event_hand(side).erase(event)
@@ -1222,6 +1326,15 @@ func _try_play_event(side: String, uid: String, target_slot: int = -1, second_sl
 		_selected_player_card.clear_selected_immediate()
 	_selected_player_card = null
 	return true
+
+
+func _log_event(side: String, event: Dictionary, target: Card3D = null) -> void:
+	var args := [_log_side(side), Localization.localized_arg(str(event.name))]
+	if target == null:
+		_log_combat("%s spielt %s", args, false, side)
+	else:
+		args.append(_log_card(target))
+		_log_combat("%s spielt %s auf %s.", args, false, side)
 
 
 func _steal_event_target(side: String, target_side: String, slot: int, target: Card3D) -> void:
@@ -1381,6 +1494,8 @@ func _refresh_piss_visibility() -> void:
 
 
 func _tick_piss_visibility(side: String) -> void:
+	if int(_piss_hidden_turns[side]) == 1:
+		_log_combat("%s sieht die Kartenwerte wieder.", [_log_side(side)], false, side)
 	_piss_hidden_turns[side] = maxi(int(_piss_hidden_turns[side]) - 1, 0)
 	_refresh_piss_visibility()
 
@@ -1419,6 +1534,8 @@ func _tick_event_blocks(side: String) -> void:
 	var slots := _player_slots if side == "player" else _enemy_slots
 	for card in slots:
 		if is_instance_valid(card):
+			if card.event_block_turns == 1:
+				_log_combat("%s kann wieder angreifen.", [_log_card(card)])
 			card.tick_event_block()
 
 
@@ -1447,6 +1564,7 @@ func _request_event_pass() -> void:
 			return
 	else:
 		_local_action_in_progress = true
+	_log_combat("%s passt.", [_log_side("player")], false, "player")
 	_end_turn_to("enemy")
 
 
@@ -1458,6 +1576,7 @@ func _rpc_request_event_pass(turn_sequence: int) -> void:
 		_sync_online_state()
 		return
 	_online_action_in_progress = true
+	_log_combat("%s passt.", [_log_side("enemy")], false, "enemy")
 	_end_turn_to("player")
 
 
@@ -1466,18 +1585,17 @@ func _play_enemy_event() -> void:
 		if event.get("id") == "rearrange_event":
 			for first in range(HAND_SIZE):
 				for second in range(first + 1, HAND_SIZE):
+					if not _event_target_error("enemy", event, first, second).is_empty():
+						continue
 					if _try_play_event("enemy", str(event.get("uid", "")), first, second):
 						await _complete_event_action()
 						return
 			continue
-		var target_side := "enemy" if event.get("target") == "ally" else "player"
 		var candidates: Array = [-1] if event.get("target") == "none" else [0, 1, 2, 3, 4]
 		candidates.shuffle()
 		for slot in candidates:
-			if slot >= 0:
-				var target := _get_card_from_slot(target_side, slot)
-				if not is_instance_valid(target) or (event.get("id") == "block" and target.is_event_blocked()):
-					continue
+			if not _event_target_error("enemy", event, slot).is_empty():
+				continue
 			if _try_play_event("enemy", str(event.get("uid", "")), slot):
 				await _complete_event_action()
 				return
@@ -1530,6 +1648,9 @@ func _draw_to_slot(side: String, slot_index: int, animated: bool) -> Tween:
 	_connect_card_input(card, side, slot_index)
 
 	slots[slot_index] = card
+	_log_combat("%s zieht %s.", [_log_side(side), _log_card(card)])
+	if CardData.has_effect(data, "swap_stats"):
+		_log_effect(card, "Swap Stats")
 	return draw_tween
 
 
@@ -1809,6 +1930,7 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 	_selected_event_uid = ""
 
 	if attacker.consume_stun():
+		_log_combat("%s ist betäubt und setzt aus!", [_log_card(attacker)])
 		_set_match_status("%s ist betäubt und setzt aus!", [Localization.localized_arg(str(attacker.card_data.get("name", "?")))])
 		_spawn_effect_vfx(attacker, stun_vfx_scene)
 		await get_tree().create_timer(0.5).timeout
@@ -1819,6 +1941,7 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 
 	var attacker_name := str(attacker.card_data.get("name", "?"))
 	var defender_name := str(defender.card_data.get("name", "?"))
+	_log_combat("%s kämpft gegen %s!", [_log_card(attacker), _log_card(defender)])
 	_set_match_status("%s kämpft gegen %s!", [Localization.localized_arg(attacker_name), Localization.localized_arg(defender_name)])
 
 	var defender_slot_index := int(_find_slot_of(defender).get("index", -1))
@@ -1867,6 +1990,7 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 		if _online_mode and _online_is_host:
 			online_attack_sequence = _broadcast_online_attack(attacker, defender, attack_multiplier)
 		if CardData.has_effect(attacker.card_data, "random_damage"):
+			_log_combat("%s · %s × %s", [_log_card(attacker), Localization.localized_arg("Random Damage"), str(attack_multiplier)])
 			await _play_random_damage_coin(attack_multiplier, flow_generation, started_online)
 			if not _is_current_match_flow(flow_generation, started_online):
 				return
@@ -1887,6 +2011,10 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 
 		var attacker_impact_position := attacker.global_position
 		var defender_impact_position := defender.global_position
+		if hit_count > 1:
+			_log_combat("Treffer %d/%d", [hit_index + 1, hit_count], false, attacker_side)
+		if CardData.has_effect(attacker.card_data, "swarm_power"):
+			_log_combat("%s · %s × %d", [_log_card(attacker), Localization.localized_arg("Swarm Power"), _count_identical_on_board(str(attacker.card_data.get("id", "")))])
 		var damage := CombatResolver.get_attack_damage(
 			attacker,
 			_count_identical_on_board(str(attacker.card_data.get("id", attacker.card_data.get("card_id", "")))),
@@ -1932,6 +2060,7 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 			# status was already applied by the hit, including blocked hits.
 			var sacrifice_damage := attacker.current_hp
 			attacker.take_damage(sacrifice_damage)
+			_log_hit(attacker, {"damage": sacrifice_damage}, "Eternal Suffering")
 			attacker_damage_taken += sacrifice_damage
 			attacker_result["damage_hits"].append(sacrifice_damage)
 			_spawn_damage_number(attacker, sacrifice_damage)
@@ -1948,6 +2077,7 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 			var counter_damage := defender.attack_value
 			var hp_before_counter := attacker.current_hp
 			var counter_result := _apply_guarded_damage(attacker, counter_damage, defender)
+			_log_hit(attacker, counter_result, "Gegenschlag", str(_find_slot_of(defender).get("side", "")))
 			attacker_result["healed"] += int(counter_result.get("healed", 0))
 			_present_healing(attacker, int(counter_result.get("healed", 0)), false)
 			guard_hits.append_array(counter_result.get("guard_hits", []))
@@ -2084,9 +2214,11 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 			continue
 		if not stun.is_empty() and (stun_chance >= 1.0 or _rng.randf() < stun_chance):
 			target.stun_next_attack()
+			_log_effect(target, "Stun", attacker_side)
 			_spawn_effect_vfx(target, stun_vfx_scene)
 		if not curse.is_empty():
 			target.apply_curse(int(curse.get("value", 2)))
+			_log_effect(target, "Curse", attacker_side)
 			_spawn_effect_vfx(target, curse_vfx_scene)
 
 	# Healing and another attack still require a living source.
@@ -2106,7 +2238,7 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 			return
 		var lifesteal_heal := CombatResolver.heal_from_lifesteal(attacker, total_damage_done)
 		if lifesteal_heal > 0:
-			_spawn_heal_from_card(attacker, lifesteal_heal)
+			_spawn_heal_from_card(attacker, lifesteal_heal, "Lifesteal")
 
 	if any_defender_died and is_instance_valid(attacker):
 		if CardData.has_effect(attacker.card_data, "chain_attack"):
@@ -2119,6 +2251,7 @@ func _resolve_duel(attacker: Card3D, defender: Card3D, attacker_side: String) ->
 					return
 
 				if is_instance_valid(attacker) and is_instance_valid(next_target):
+					_log_effect(attacker, "Chain Attack")
 					await _resolve_duel(attacker, next_target, attacker_side)
 					return
 
@@ -2137,6 +2270,8 @@ func _resolve_attack_target_hit(
 ) -> Dictionary:
 	var hp_before := target.current_hp
 	var result := _apply_guarded_damage(target, damage, attacker, eligible_guards)
+	var actor_side := str(_find_slot_of(attacker).get("side", ""))
+	_log_hit(target, result, "Lava" if eligible_guards is Array else "Angriff", actor_side)
 	var damage_taken := mini(maxi(int(result.get("damage", 0)), 0), maxi(hp_before, 0))
 	if bool(result.get("shield_blocked", false)):
 		_spawn_effect_vfx(target, shield_vfx_scene)
@@ -2147,6 +2282,7 @@ func _resolve_attack_target_hit(
 	var poison_effect := CardData.get_effect(attacker.card_data, "poison")
 	if damage_taken > 0 and not poisoned_targets.has(target) and not poison_effect.is_empty() and not bool(result.get("died", false)):
 		target.apply_poison(int(poison_effect.get("damage", 3)), int(poison_effect.get("turns", 3)))
+		_log_effect(target, "Poison", actor_side)
 		_present_poison_application(target)
 		poisoned_targets[target] = true
 		poison_applied = true
@@ -2155,6 +2291,7 @@ func _resolve_attack_target_hit(
 		var threshold := clampf(float(CardData.get_effect(attacker.card_data, "execute").get("threshold", 0.25)), 0.0, 1.0)
 		if float(target.current_hp) <= float(target.max_hp) * threshold:
 			var execute_result := CombatResolver.apply_damage_with_survival(target, target.current_hp)
+			_log_hit(target, execute_result, "Execute", actor_side)
 			result["died"] = bool(execute_result.get("died", false))
 			result["survival_effect"] = str(execute_result.get("survival_effect", ""))
 			damage_taken += int(execute_result.get("damage", 0))
@@ -2164,6 +2301,7 @@ func _resolve_attack_target_hit(
 
 	if not target.is_dead() and CardData.has_effect(attacker.card_data, "eternal_suffering"):
 		target.apply_eternal_suffering()
+		_log_effect(target, "Eternal Suffering", actor_side)
 	var intensity := clampf(float(damage_taken) / maxf(1.0, float(target.max_hp)), 0.45, 1.6)
 	_present_healing(target, int(result.get("healed", 0)), false)
 	_spawn_damage_number(target, damage_taken)
@@ -2201,6 +2339,7 @@ func _apply_attack_target_thorns(attacker: Card3D, target_hit: Dictionary, attac
 	var thorns := CardData.get_effect(target.card_data, "thorns")
 	var reflected := maxi(roundi(float(damage_taken) * float(thorns.get("percent", 0.25))), 0)
 	var result := CombatResolver.apply_damage_with_survival(attacker, reflected)
+	_log_hit(attacker, result, "Thorns", str(target_hit.get("side", "")))
 	# Thorns bypass armor/shield, while retaining one-use survival effects.
 	var survival_effect := str(result.get("survival_effect", ""))
 	if not survival_effect.is_empty():
@@ -2269,12 +2408,16 @@ func _apply_guarded_damage(target: Card3D, damage: int, source: Card3D, eligible
 				continue
 			damage -= redirected
 			var guard_result := CombatResolver.apply_incoming_damage(guard, redirected)
+			_log_hit(guard, guard_result, "Bodyguard")
 			guard_result.merge({"card": guard, "side": str(info.get("side", "")), "slot": neighbor_index}, true)
 			guard_hits.append(guard_result)
 			if bool(guard_result.get("died", false)):
 				_award_event_for_death(guard)
 			break
-	var result := CombatResolver.apply_damage_with_survival(target, CombatResolver.get_damage_after_armor(target, damage), true)
+	var mitigated := CombatResolver.get_damage_after_armor(target, damage)
+	if mitigated < damage:
+		_log_combat("%s · Rüstung verhindert %d Schaden.", [_log_card(target), damage - mitigated])
+	var result := CombatResolver.apply_damage_with_survival(target, mitigated, true)
 	result["guard_hits"] = guard_hits
 	return result
 
@@ -2350,6 +2493,7 @@ func _apply_eternal_rage(job: Dictionary) -> Dictionary:
 			# Integer remainder goes left first; never duplicate the surplus.
 			var share := floori(float(surplus) / targets.size()) + (1 if index < surplus % targets.size() else 0)
 			var result := _apply_guarded_damage(target, share, null, eligible)
+			_log_hit(target, result, "Eternal Rage", str(job.get("source_side", "")))
 			outcome["damage"] += int(result.get("damage", 0))
 			_present_secondary_damage(target, int(result.get("damage", 0)), 0.7)
 			_present_healing(target, int(result.get("healed", 0)))
@@ -2412,6 +2556,7 @@ func _apply_cleave(attacker: Card3D, center_slot_index: int, attacker_side: Stri
 
 		var hp_before := target.current_hp
 		var result := _apply_guarded_damage(target, side_damage, attacker)
+		_log_hit(target, result, "Cleave", attacker_side)
 		var origin := result.duplicate()
 		origin["card"] = target
 		rage_origins.append(origin)
@@ -2555,6 +2700,7 @@ func _get_death_replacement_data(card: Card3D) -> Dictionary:
 
 func _replace_dead_slot(side: String, slot_index: int, replacement_data: Dictionary) -> Tween:
 	if not replacement_data.is_empty():
+		_log_combat("%s · %s schlüpft auf Platz %d.", [_log_side(side), Localization.localized_arg(str(replacement_data.name)), slot_index + 1], false, side)
 		# Share the state-based spawner so authority and mirrored boards animate
 		# the hatch in place instead of flying a card from the deck.
 		return _spawn_card_from_network_state(side, slot_index, {
@@ -2679,11 +2825,19 @@ func _advance_shiny_rounds() -> void:
 			sources[source.shiny_source_id] = source.shiny_survived_rounds
 			boost += source.shiny_survived_rounds
 		# Each source ages independently; simultaneous sources add their bonuses.
-		# Only living cards currently on this side receive the permanent battle buff.
+		# Each source grants its bonus to the other living cards on its side.
 		if boost > 0:
 			for ally: Card3D in slots:
-				if is_instance_valid(ally) and not ally.is_dead():
-					ally.apply_shiny_boost(boost, sources)
+				if not is_instance_valid(ally) or ally.is_dead():
+					continue
+				var own_boost := int(sources.get(ally.shiny_source_id, 0))
+				var ally_sources := sources
+				if own_boost > 0:
+					ally_sources = sources.duplicate()
+					ally_sources.erase(ally.shiny_source_id)
+				ally.apply_shiny_boost(boost - own_boost, ally_sources)
+				if boost > own_boost:
+					_log_combat("%s · Holo +%d", [_log_card(ally), boost - own_boost])
 
 
 func _refresh_shiny_stat_bonuses() -> void:
@@ -2730,6 +2884,7 @@ func _advance_chick_growth() -> void:
 			# Growth replaces a living card, so it never enters the death/kill
 			# pipeline or consumes a draw. The Chicken has fresh authored stats.
 			var data := CardData.merge_card_and_instance(CardDatabase.get_card("chicken"), CardData.create_instance("chicken"))
+			_log_combat("%s wird zu %s.", [_log_card(card), Localization.localized_arg(str(data.name))])
 			if _inspected_card == card:
 				_reset_camera()
 			_on_effect_card_unhovered(card)
@@ -2763,6 +2918,7 @@ func _end_turn_to(next_turn: String) -> void:
 	if _online_mode and _online_is_host:
 		_set_authoritative_online_selection("", -1)
 	_current_turn = next_turn
+	_log_turn()
 
 	await _apply_start_turn_effects(next_turn)
 	await _wait_for_pending_online_blood()
@@ -2837,6 +2993,7 @@ func _play_enemy_turn(flow_generation: int = -1) -> void:
 		# Sollte durch _check_game_over() eigentlich schon abgefangen
 		# sein, aber zur Sicherheit hier nochmal pruefen.
 		if not _check_game_over():
+			_log_combat("%s passt.", [_log_side("enemy")], false, "enemy")
 			_end_turn_to("player")
 		return
 
@@ -2889,6 +3046,11 @@ func _check_game_over() -> bool:
 
 	_set_satan_laughing(_last_match_outcome == MatchOutcome.LOSS)
 
+	if _last_match_outcome == MatchOutcome.DRAW:
+		_log_combat("Unentschieden", [], true)
+	else:
+		var winner := "player" if _last_match_outcome == MatchOutcome.WIN else "enemy"
+		_log_combat("%s gewinnt.", [_log_side(winner)], true, winner)
 	_grant_match_rewards()
 
 	mode_buttons.visible = false
@@ -3270,6 +3432,7 @@ func _start_online_match() -> void:
 	end_buttons.visible = false
 
 	if not _online_is_host:
+		_combat_scroll.presented_count = 0
 		_set_match_status("Host bereitet das Match vor...")
 		_rpc_request_online_state.rpc_id(1)
 		return
@@ -3285,6 +3448,7 @@ func _start_online_match() -> void:
 
 	_player_deck = player_pool
 	_enemy_deck = enemy_pool
+	_log_combat("Kampfbeginn", [], true)
 	_initialize_event_deck()
 	_deal_starting_event_hands()
 
@@ -3297,6 +3461,7 @@ func _start_online_match() -> void:
 	_rebuild_stack_visual("player")
 	_rebuild_stack_visual("enemy")
 	_update_status_for_current_turn()
+	_log_turn()
 	var state_sync_sequence := _sync_online_state(true)
 	await _complete_online_state_barrier(_online_turn_sequence, state_sync_sequence)
 
@@ -4096,7 +4261,7 @@ func _rpc_play_online_blood(
 		or canonical_side not in ["player", "enemy"]
 		or slot_index < 0
 		or slot_index >= HAND_SIZE
-		or effect_type not in ["burst", "decal", "damage", "heal", "cleave_burst", "cleave_damage"]
+		or effect_type not in ["burst", "decal", "damage", "heal", "strength_sweep", "cleave_burst", "cleave_damage"]
 		or damage_amount < -1
 		or (effect_type in ["damage", "cleave_damage"] and damage_amount < 0)
 		or (effect_type == "heal" and damage_amount <= 0)
@@ -4162,6 +4327,8 @@ func _apply_online_blood_event(blood_event: Dictionary) -> void:
 				# The existing reliable effect channel carries the actual gain;
 				# snapshots still own HP and never create an extra healing popup.
 				_present_healing(card, int(blood_event.get("damage_amount", 0)), false)
+			"strength_sweep":
+				card.show_strength_sweep()
 			"burst", "cleave_burst":
 				var cleave_brick: RigidBody3D
 				if str(blood_event.get("effect_type", "")) == "cleave_burst":
@@ -4394,11 +4561,14 @@ func _rpc_request_online_state() -> void:
 func _broadcast_online_snapshot(state_sync_sequence: int = 0) -> void:
 	for peer_id in multiplayer.get_peers():
 		if NetworkManager.is_connected_game_peer(peer_id):
-			_rpc_apply_online_state.rpc_id(peer_id, _build_online_snapshot(state_sync_sequence, peer_id))
+			_rpc_apply_online_state.rpc_id(peer_id, _build_online_snapshot(state_sync_sequence, peer_id, _broadcast_log_count))
+	_broadcast_log_count = _combat_history.size()
 
 
-func _build_online_snapshot(state_sync_sequence: int = 0, recipient_peer_id: int = 0) -> Dictionary:
+func _build_online_snapshot(state_sync_sequence: int = 0, recipient_peer_id: int = 0, log_from: int = 0) -> Dictionary:
 	var snapshot := {
+		"combat_log_from": log_from,
+		"combat_log": _combat_history.slice(log_from),
 		"insurance_reward_totals": _insurance_reward_totals.duplicate(),
 		"current_turn": _current_turn,
 		"turn_sequence": _online_turn_sequence,
@@ -4427,6 +4597,11 @@ func _build_online_snapshot(state_sync_sequence: int = 0, recipient_peer_id: int
 	# Public state and spectators never include private hand contents or draw order.
 	if recipient_peer_id > 0 and _is_online_opponent(recipient_peer_id) and not NetworkManager.is_spectator_peer(recipient_peer_id):
 		snapshot["own_event_hand"] = _enemy_event_hand.duplicate(true)
+		var own_draws := {}
+		for index in range(log_from, _combat_history.size()):
+			if _guest_log_draws.has(index):
+				own_draws[index] = _guest_log_draws[index]
+		snapshot["own_log_draws"] = own_draws
 	return snapshot
 
 
@@ -4463,6 +4638,9 @@ func _rpc_apply_online_state(state: Dictionary) -> void:
 	var incoming_turn_sequence := int(state.get("turn_sequence", -1))
 	if incoming_turn_sequence < _online_turn_sequence:
 		return
+	# Consume the reliable history delta even if a later board snapshot
+	# supersedes this one while the current attack animation is finishing.
+	_receive_combat_history(state)
 	if _online_client_presentation_depth > 0:
 		var queued_turn_sequence := int(
 			_online_queued_snapshot.get("turn_sequence", -1)
@@ -4481,6 +4659,18 @@ func _rpc_apply_online_state(state: Dictionary) -> void:
 	_apply_online_state_now(state)
 
 
+func _receive_combat_history(state: Dictionary) -> void:
+	var start := int(state.get("combat_log_from", 0))
+	var rows: Array = state.get("combat_log", [])
+	# A joining peer may see a broadcast before its full initial snapshot.
+	if start < 0 or start > _combat_history.size():
+		return
+	if not _online_is_spectator:
+		_combat_scroll.personal_draws.merge(state.get("own_log_draws", {}), true)
+	for index in range(_combat_history.size() - start, rows.size()):
+		_combat_history.append(rows[index])
+
+
 func _apply_online_state_now(state: Dictionary, expected_generation: int = -1) -> void:
 	if expected_generation >= 0 and expected_generation != _match_generation:
 		return
@@ -4488,7 +4678,10 @@ func _apply_online_state_now(state: Dictionary, expected_generation: int = -1) -
 		return
 	if int(state.get("turn_sequence", -1)) < _online_turn_sequence:
 		return
+	_receive_combat_history(state)
 	_interrupt_journal()
+	# Reveal these rows together with the corresponding board and visibility effects.
+	_combat_scroll.presented_count = int(state.get("combat_log_from", 0)) + (state.get("combat_log", []) as Array).size()
 
 	_table_state = TableState.PLAYING
 	_online_client_attack_phases.clear()
@@ -4963,6 +5156,12 @@ func _on_difficulty_selected(difficulty: String) -> void:
 
 
 func _clear_match() -> void:
+	_combat_history.clear()
+	_guest_log_draws.clear()
+	_combat_scroll.reset()
+	_combat_turn = 0
+	_combat_seconds = 0.0
+	_broadcast_log_count = 0
 	_training_hits.clear()
 	if is_instance_valid(_training_hud):
 		_training_hud.hide()
@@ -5523,9 +5722,11 @@ func _spawn_blood_decal_under_card(
 	# Zufällige Drehung, damit es nicht immer gleich aussieht.
 	decal.rotate_y(_rng.randf_range(0.0, TAU))
 
-func _present_healing(card: Card3D, amount: int, replicate_online: bool = true) -> void:
+func _present_healing(card: Card3D, amount: int, replicate_online: bool = true, cause: String = "Grave Return") -> void:
 	if not is_instance_valid(card) or amount <= 0:
 		return
+	_log_combat("%s · %s erhält %d LP", [Localization.localized_arg(cause), _log_card(card), amount])
+	card.show_heal_sweep()
 	_spawn_healing_number(card, amount)
 	_present_card_injection(card)
 	if replicate_online and _online_mode and _online_is_host:
@@ -5533,8 +5734,10 @@ func _present_healing(card: Card3D, amount: int, replicate_online: bool = true) 
 		_broadcast_online_blood(card, "heal", 1.0, false, 0, null, amount)
 
 
-func _spawn_heal_from_card(card: Card3D, amount: int = 0) -> void:
-	_present_healing(card, amount)
+func _spawn_heal_from_card(card: Card3D, amount: int = 0, cause: String = "Heal") -> void:
+	if not is_instance_valid(card) or card.is_dead() or amount <= 0:
+		return
+	_present_healing(card, amount, true, cause)
 	_spawn_card_particle_burst(heal_burst_scene, card)
 
 func _spawn_poison_from_card(card: Card3D) -> void:
@@ -5665,11 +5868,14 @@ func _apply_start_turn_effects(side: String) -> void:
 		if not regen.is_empty():
 			var hp_before_regen := card.current_hp
 			card.heal(int(regen.get("value", 3)))
-			_present_healing(card, maxi(card.current_hp - hp_before_regen, 0))
-			_spawn_effect_vfx(card, regeneration_vfx_scene)
+			var healed := maxi(card.current_hp - hp_before_regen, 0)
+			if healed > 0:
+				_present_healing(card, healed, true, "Regeneration")
+				_spawn_effect_vfx(card, regeneration_vfx_scene)
 
 		if card.eternal_suffering_damage > 0:
 			var suffering_result := CombatResolver.apply_damage_with_survival(card, card.eternal_suffering_damage)
+			_log_hit(card, suffering_result, "Eternal Suffering")
 			_present_healing(card, int(suffering_result.get("healed", 0)))
 			_present_secondary_damage(card, int(suffering_result.get("damage", 0)), 0.7)
 			if str(suffering_result.get("survival_effect", "")) == "last_stand":
@@ -5685,6 +5891,7 @@ func _apply_start_turn_effects(side: String) -> void:
 
 			if turns > 0:
 				var poison_result := CombatResolver.apply_damage_with_survival(card, damage)
+				_log_hit(card, poison_result, "Poison")
 				var died := bool(poison_result.get("died", false))
 				if str(poison_result.get("survival_effect", "")) == "last_stand":
 					_spawn_effect_vfx(card, last_stand_vfx_scene)
@@ -5696,6 +5903,8 @@ func _apply_start_turn_effects(side: String) -> void:
 					0.25, 0.85
 				))
 				card.tick_poison()
+				if turns == 1 and not died:
+					_log_combat("%s ist nicht mehr vergiftet.", [_log_card(card)])
 
 				if died:
 					_remove_dead_card(card)
@@ -5723,7 +5932,7 @@ func _apply_sauna_healing(side: String) -> void:
 		if is_instance_valid(ally) and not ally.is_dead():
 			var before := ally.current_hp
 			ally.heal(heal_amount * sources)
-			_present_healing(ally, ally.current_hp - before)
+			_present_healing(ally, ally.current_hp - before, true, "Sauna Infusion")
 
 
 func _apply_neighbor_heal(damaged_card: Card3D) -> void:
@@ -5752,8 +5961,10 @@ func _apply_neighbor_heal(damaged_card: Card3D) -> void:
 		var hp_before_heal := neighbor.current_hp
 		neighbor.heal(heal_amount)
 		if heal_amount > 0 and not neighbor.is_dead():
+			if neighbor.eternal_suffering_damage > 0:
+				_log_combat("%s · %s endet.", [_log_card(neighbor), Localization.localized_arg("Eternal Suffering")])
 			neighbor.cleanse_eternal_suffering_from_neighbor()
-		_spawn_heal_from_card(neighbor, maxi(neighbor.current_hp - hp_before_heal, 0))
+		_spawn_heal_from_card(neighbor, maxi(neighbor.current_hp - hp_before_heal, 0), "Neighbor Heal")
 
 func _shake_camera(strength: float = impact_shake_strength, duration: float = impact_shake_duration) -> void:
 	if table_camera == null:
@@ -7225,6 +7436,8 @@ func _restore_hearing_state() -> void:
 
 func _exit_tree() -> void:
 	_exiting_tree = true
+	if is_instance_valid(_combat_scroll):
+		_combat_scroll.queue_free()
 	if _character_creation_paused_tree:
 		get_tree().paused = false
 		_character_creation_paused_tree = false

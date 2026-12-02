@@ -50,9 +50,13 @@ Die Zugänge unter `ProgressionAreas` ordnen über `room_index` den Friedhof
 gesperrt; anschließend gelten die normalen Main-Steuerungen. Die Szenen bleiben
 in Main instanziert.
 
-Die Zugänge und Rückwege tragen keine Raumnamen, Zugangstexte oder
-Wegweiserbeschriftungen. Auch das HUD und das Journal geben keine Raum- oder
-Fundort-Tipps. Dekorative Maschinen- und Grabinschriften bleiben Teil der Kulisse.
+Die Zugänge tragen die Türschilder `777`, `Store`, `Exit` und `Basement`;
+die Rücktüren tragen `Game Room`. `HospitalDoor.mount_destination_sign_toward`
+montiert das Schild anhand der tatsächlichen Blattgeometrie auf der zum
+jeweiligen Raum gerichteten Außenfläche. Damit ist es vom Spielerstandpunkt
+sichtbar, bevor der Verbindungsgang betreten wird. Die Schrift ist zunächst
+dunkel, flackert bei der ersten Schlüsselbenutzung kurz und bleibt anschließend
+auch nach dem Laden beleuchtet.
 
 ## Hospital-Raumhülle mit echten Öffnungen
 

@@ -68,11 +68,11 @@ func _check_round_feedback(side: String) -> void:
 	var enemy := _spawn(_opponent(side), 0, 0, 50)
 	ally.take_damage(5)
 	_complete_round()
-	for recipient: Card3D in [source, ally]:
-		var fx: Variant = recipient._shiny_stat_bonus
-		check(is_instance_valid(fx) and _text(fx, 0) == "+1" and _text(fx, 1) == "+1", side + " completed Shiny round displays +1 at both recipient values")
-		check(fx.anchors[0].get_parent() == recipient.attack_label and fx.anchors[1].get_parent() == recipient.defense_label, side + " bonuses follow the two printed stat labels")
-		check(fx.glyph_rows[0][0].font_size < recipient.attack_label.font_size, side + " bonus typography is smaller than the stat")
+	check(source._shiny_stat_bonus == null and source.shiny_boost_sequence == 0, side + " the source has no rainbow label from its own grant")
+	var fx: Variant = ally._shiny_stat_bonus
+	check(is_instance_valid(fx) and _text(fx, 0) == "+1" and _text(fx, 1) == "+1", side + " completed Shiny round displays +1 at both ally values")
+	check(fx.anchors[0].get_parent() == ally.attack_label and fx.anchors[1].get_parent() == ally.defense_label, side + " bonuses follow the two printed stat labels")
+	check(fx.glyph_rows[0][0].font_size < ally.attack_label.font_size, side + " bonus typography is smaller than the stat")
 	check(enemy._shiny_stat_bonus == null and ally.current_hp == 36 and ally.attack_value == 5, side + " feedback accompanies real gains and excludes opponents")
 	check(table._damage_numbers.is_empty() and table._poison_syringes.is_empty(), side + " Shiny uses stat feedback without an unrelated healing popup or syringe")
 	check(ally.attack_label.text == "4" and ally.defense_label.text == "35", side + " first grant leaves both ordinary stat labels unchanged")
@@ -81,8 +81,9 @@ func _check_round_feedback(side: String) -> void:
 	check(_text(ally._shiny_stat_bonus, 0) == "+2" and _text(ally._shiny_stat_bonus, 1) == "+2" and ally.shiny_boost_sequence == 2, side + " next round replaces both bonuses with the actual +2 grant")
 	var second := _spawn(side, 2, 1, 20, [{"type": "shiny"}])
 	_complete_round()
-	check(_text(ally._shiny_stat_bonus, 0) == "+4" and _text(second._shiny_stat_bonus, 1) == "+4", side + " simultaneous sources display the combined four-point stat increase")
-	var fx: Variant = ally._shiny_stat_bonus
+	check(_text(fx, 0) == "+4" and ally.shiny_last_boost == 4, side + " an ordinary ally receives both simultaneous grants")
+	check(_text(source._shiny_stat_bonus, 0) == "+1" and source.attack_value == 3 and source.max_hp == 31, side + " the older Holo receives only the younger Holo grant")
+	check(_text(second._shiny_stat_bonus, 1) == "+3" and second.attack_value == 4 and second.max_hp == 23, side + " the younger Holo receives only the older Holo grant")
 	fx._process(60.0)
 	check(fx._active and fx.anchors[0].visible and fx.anchors[1].visible and fx.glyph_rows[0][0].modulate.a == 1.0, side + " both bonuses remain fully visible after sixty seconds")
 	var stats := [ally.attack_value, ally.max_hp, ally.current_hp]
@@ -253,7 +254,9 @@ func _capture_table_view() -> void:
 	# camera pose and the real tabletop card orientations.
 	await get_tree().create_timer(3.0).timeout
 	check(camera.global_transform.is_equal_approx(battle_pose) and camera.global_basis.z.dot(Vector3.UP) > 0.8, "table capture retains the actual downward battle-camera pose")
-	for card: Card3D in table._player_slots:
+	check(source._shiny_stat_bonus == null, "real table shows no bonus on the sole Holo source")
+	for slot in range(1, 5):
+		var card := table._player_slots[slot]
 		check(card._shiny_stat_bonus._active and card._shiny_stat_bonus.anchors[0].is_visible_in_tree() and card._shiny_stat_bonus.anchors[1].is_visible_in_tree(), "real table keeps both +2 labels visible after three seconds")
 		check(not camera.is_position_behind(card._shiny_stat_bonus.anchors[0].global_position) and get_viewport().get_visible_rect().has_point(camera.unproject_position(card._shiny_stat_bonus.anchors[0].global_position)), "real table places the stat bonus inside the visible camera frame")
 	await RenderingServer.frame_post_draw

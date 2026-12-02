@@ -57,7 +57,7 @@ size = Vector3(8, 0.3, 5)
 [sub_resource type="SphereShape3D" id="SphereShape3D_satan_hover"]
 radius = 0.62
 
-[node name="GameTable" type="Node3D" node_paths=PackedStringArray("match_camera_marker")]
+[node name="GameTable" type="Node3D" node_paths=PackedStringArray("match_camera_marker") groups=["ps1_jitter_scope"]]
 script = ExtResource("1_onr2p")
 card_scene = ExtResource("2_3qfbk")
 loss_camera_distance = 3.5

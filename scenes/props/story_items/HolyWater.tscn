@@ -4,7 +4,7 @@
 [ext_resource type="Material" path="res://scenes/props/story_items/HolyWater_material_0.tres" id="material_0"]
 [ext_resource type="Material" path="res://scenes/props/story_items/HolyWater_material_1.tres" id="material_1"]
 
-[node name="HolyWater" type="Node3D"]
+[node name="HolyWater" type="Node3D" groups=["ps1_jitter_scope"]]
 metadata/display_bounds = AABB(-0.330088, -0.314725, -0.375, 0.660176, 0.629451, 0.75)
 metadata/source_model = "res://assets/environments/props/holyWater/holywater.glb"
 

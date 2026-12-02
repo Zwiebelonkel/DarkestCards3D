@@ -102,6 +102,10 @@ func _check_real_turns(camera: Camera3D) -> void:
 		var deck: Array[Dictionary] = real_table._player_deck if side == "player" else real_table._enemy_deck
 		deck.append(card_data.duplicate(true))
 		real_table._draw_to_slot(side, 0, false)
+		var ally_data := card_data.duplicate(true)
+		ally_data["is_holo"] = false
+		deck.append(ally_data)
+		real_table._draw_to_slot(side, 1, false)
 	var source := real_table._player_slots[0]
 	var attack := source.attack_value
 	real_table._prepare_chick_turn()
@@ -109,7 +113,8 @@ func _check_real_turns(camera: Camera3D) -> void:
 	await real_table._end_turn_to("enemy")
 	check(source.shiny_survived_rounds == 0 and source.shiny_survived_turns == 1, "real player-to-enemy transition completes only half a round")
 	await real_table._end_turn_to("player")
-	check(source.shiny_survived_rounds == 1 and source.attack_value == attack + 1 and real_table._enemy_slots[0].shiny_survived_rounds == 1, "real two-turn boundary boosts each Shiny team once")
+	for slots: Array[Card3D] in [real_table._player_slots, real_table._enemy_slots]:
+		check(slots[0].shiny_survived_rounds == 1 and slots[0].attack_value == attack and slots[1].attack_value == attack + 1, "real two-turn boundary grants +1 to the ally of each Holo")
 	real_table._clear_match()
 	check(real_table._shiny_turn_eligible.is_empty(), "match cleanup clears Shiny eligibility")
 	real_table.queue_free()

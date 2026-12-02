@@ -221,6 +221,7 @@ func _check_event_rpcs() -> void:
 	check(initial_arrived, "recipient snapshot delivers the guest hand through production ENet RPC")
 	if not initial_arrived:
 		return
+	check(guest._combat_history == host._combat_history and not guest._combat_history.is_empty(), "both fighters receive the same public opening log over ENet")
 	check(guest._current_turn == "player" and str(guest._player_slots[0].card_data.get("instance_id", "")) == "guest-face", "guest turn and combat-card coordinates are mirrored together")
 	check(_hand_has_uid(guest._player_event_hand, str(guest_strength["uid"])) and not _has_private_events(guest._enemy_event_hand), "guest receives its event identities without learning the host hand")
 	var strength_uid := str(guest_strength["uid"])
@@ -242,6 +243,11 @@ func _check_event_rpcs() -> void:
 	await get_tree().create_timer(0.1).timeout
 	check(host._enemy_event_hand.size() == 3 and host._enemy_slots[0].attack_value == 100, "event requests cannot interrupt an attack or synchronization barrier")
 	host._online_action_in_progress = false
+	host._enemy_slots[0].apply_event_block(1)
+	guest._rpc_request_event.rpc_id(1, strength_uid, 0, 11)
+	await get_tree().create_timer(0.1).timeout
+	check(host._enemy_slots[0].attack_value == 100 and host._enemy_event_hand.size() == 3 and host._event_discard.is_empty(), "the authority rejects a direct event request targeting a blocked card")
+	host._enemy_slots[0].tick_event_block()
 	guest._rpc_request_event.rpc_id(1, strength_uid, 0, 11)
 	var strength_applied := await _wait_until(func(): return host._enemy_slots[0].attack_value == 200 and guest._player_slots[0].attack_value == 200 and guest._player_event_hand.size() == 2)
 	check(strength_applied, "valid guest event is resolved on the authority and mirrored back to its own card")
@@ -254,6 +260,7 @@ func _check_event_rpcs() -> void:
 	host._broadcast_online_snapshot(0)
 	await get_tree().create_timer(0.18).timeout
 	check(guest._event_presented_sequence == presented_sequence and guest._event_reveal_deadline_msec == reveal_deadline, "a duplicate event snapshot neither replays nor extends the reveal")
+	check(guest._combat_history == host._combat_history and guest._combat_history.back().source == "%s spielt %s auf %s.", "the played event reaches both logs once after repeated snapshots")
 	check(host._online_action_in_progress and guest._online_action_in_progress and not host._online_pending_state_acks.is_empty(), "duplicate snapshots cannot acknowledge or unlock an unfinished reveal")
 	var strength_unlocked := await _wait_until(func(): return not host._online_action_in_progress and host._online_pending_state_acks.is_empty(), 1000)
 	check(strength_unlocked, "guest event snapshot ACK releases the real host barrier before timeout")

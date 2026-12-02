@@ -45,6 +45,9 @@ func _run() -> void:
 	main._on_access_key_requested("toilet_paper")
 	check(CollectionManager.get_amount("toilet_paper") == 1 and CollectionManager.get_amount("holy_water") == 0,
 		"using Klopapier from the hub cannot remotely trade with the prisoner")
+	check(main._is_tray_item_busy(), "the hub plays the cosmetic paper gesture instead")
+	main._tray_item_use.cancel()
+	await _settle()
 	var entrance: HospitalDoor
 	for area in main.progression_areas:
 		if area.area_id == "graveyard":
@@ -54,6 +57,9 @@ func _run() -> void:
 	main._on_access_key_requested("toilet_paper")
 	check(not main._can_use_access_key("toilet_paper") and CollectionManager.get_amount("toilet_paper") == 1,
 		"standing far from the crypt cannot use the toilet-paper card")
+	check(main._is_tray_item_busy(), "paper also has a cosmetic use far from its recipient")
+	main._tray_item_use.cancel()
+	await _settle()
 	_button(MOUSE_BUTTON_LEFT, main.main_camera.unproject_position(main.crypt_gate.gate_area.global_position))
 	check(await _wait_until(func(): return main._crypt_gate_close and not main._room_transition_active), "the actual grille click reaches the prisoner viewpoint")
 	check(main._can_use_access_key("toilet_paper") and not main._can_use_access_key("basement_key"),

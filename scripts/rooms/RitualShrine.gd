@@ -30,6 +30,8 @@ var _gun_rest := Transform3D.IDENTITY
 var _animation: Tween
 var _hover_socket := -1
 var _save_failed := false
+var _hand_order: Array[String] = []
+var _was_focused := false
 
 @onready var focus_area: Area3D = $FocusArea
 @onready var shotgun: Node3D = $Shotgun
@@ -40,6 +42,8 @@ var _save_failed := false
 
 
 func _ready() -> void:
+	_hand_order.assign(CollectionManager.RITUAL_CARD_IDS)
+	_hand_order.shuffle()
 	_gun_rest = shotgun.transform
 	_outline = ShaderMaterial.new()
 	_outline.shader = OUTLINE
@@ -87,6 +91,11 @@ func _process(_delta: float) -> void:
 	if _refresh_pending and not is_busy():
 		_refresh_from_save()
 	var can_interact := _can_interact()
+	var focused := _focused()
+	if focused and not _was_focused and not is_busy():
+		_hand_order.shuffle()
+		_layout_hand()
+	_was_focused = focused
 	($FocusArea/HandHoverShape as CollisionShape3D).disabled = not _focused()
 	hand.visible = interaction_enabled and _focused() and not get_tree().paused
 	for card_id: String in available_cards:
@@ -125,6 +134,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var card_id := _card_at(event.position)
 	if not card_id.is_empty():
+		if not available_cards.has(card_id) and not _take_seated_card(card_id):
+			return
 		dragging_id = card_id
 		var card: ITEM = available_cards[card_id]
 		_drag_plane = Plane(camera.global_basis.z.normalized(), card.global_position)
@@ -194,8 +205,8 @@ func _refresh_from_save(animate_reward: bool = false) -> void:
 			var card := _make_card(card_id, self)
 			card.global_transform = _item_socket_transform(card, index)
 			seated_cards[index] = card
-	for index in range(CollectionManager.RITUAL_CARD_IDS.size()):
-		var card_id: String = CollectionManager.RITUAL_CARD_IDS[index]
+	for index in range(_hand_order.size()):
+		var card_id: String = _hand_order[index]
 		if not state.slots.has(card_id) and CollectionManager.get_amount(card_id) > 0 and not available_cards.has(card_id):
 			var card := _make_card(card_id, hand)
 			card.position = Vector3((index - 1) * 1.15, 0, 0)
@@ -212,6 +223,30 @@ func _refresh_from_save(animate_reward: bool = false) -> void:
 		shotgun.hide()
 	_update_status()
 	set_interaction_enabled(interaction_enabled)
+
+
+func _layout_hand() -> void:
+	for card_id: String in available_cards:
+		var home := Vector3((_hand_order.find(card_id) - 1) * 1.15, 0, 0)
+		_card_homes[card_id] = home
+		(available_cards[card_id] as ITEM).position = home
+
+
+func _take_seated_card(card_id: String) -> bool:
+	if not CollectionManager.remove_vault_ritual_card(card_id):
+		_save_failed = true
+		_update_status()
+		return false
+	for index: int in seated_cards.keys():
+		var card: ITEM = seated_cards[index]
+		if str(card.card_data.get("id", "")) == card_id:
+			seated_cards.erase(index)
+			card.reparent(hand, true)
+			available_cards[card_id] = card
+			_card_homes[card_id] = Vector3((_hand_order.find(card_id) - 1) * 1.15, 0, 0)
+			_save_failed = false
+			return true
+	return false
 
 
 func _make_card(card_id: String, parent: Node3D) -> ITEM:
@@ -319,8 +354,12 @@ func _card_at(point: Vector2) -> String:
 	var end := origin + camera.project_ray_normal(point) * camera.far
 	var nearest := INF
 	var result := ""
-	for card_id: String in available_cards:
-		var card: ITEM = available_cards[card_id]
+	var pickable := available_cards.duplicate()
+	if not CollectionManager.get_vault_ritual_state().completed:
+		for card: ITEM in seated_cards.values():
+			pickable[str(card.card_data.get("id", ""))] = card
+	for card_id: String in pickable:
+		var card: ITEM = pickable[card_id]
 		var hit: Variant = AABB(-card.bounds.size.max(Vector3(0.44, 0.60, 0.24)) * 0.5, card.bounds.size.max(Vector3(0.44, 0.60, 0.24))).intersects_segment(card.to_local(origin), card.to_local(end))
 		if hit != null:
 			var distance := origin.distance_to(card.to_global(hit))
@@ -362,5 +401,7 @@ func _update_status() -> void:
 		message = "Shotgun eingesammelt."
 	elif state.completed:
 		message = "Die Shotgun gehört dir. Klicke sie an." if not dropping else "Das Ritual ist vollendet."
+	elif not state.slots.has(""):
+		message = "Die Anordnung stimmt nicht. Nimm die Objekte wieder auf und ordne sie neu an."
 	status.text = Localization.text(message)
 	Localization.fit_text_3d(status, 4.2, 0.12)

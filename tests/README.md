@@ -1,5 +1,49 @@
 # Feature checks
 
+`door_sign_visibility_test.tscn` loads the full Main scene and checks all eight
+signs from the actual hub/room camera positions. Each sign must face its room
+and sit beyond the exposed leaf surface, rather than facing into the connector.
+A rendered run captures all eight closed doors with dark and lit lettering in
+`test-user/door-sign-*.png`. Marker: `DOOR_SIGN_VISIBILITY_TESTS: PASS`.
+
+`access_key_tray_test.tscn` also verifies the supplied door-sign model on all
+eight moving leaves, the four destination names and return labels, dark unused
+keys, a single flicker on successful key opening, steady light after reload and
+scene recreation, normal room travel and reset for a new profile. Its rendered
+run captures the dark signs and each opened destination. Marker:
+`ACCESS_KEY_TRAY_TESTS: PASS`.
+
+`used_toilet_paper_test.tscn` verifies the stained sheet's real forward rigid-body
+throw, floor collision, shared dissolve shader, three-second hold and 0.8-second
+disappearance. Marker: `USED_TOILET_PAPER_TESTS: PASS`. A rendered run captures
+the intact/stained and dissolving sheet under `test-user/used-paper-*.png`.
+
+`card_heal_sweep_test.tscn` checks the pixelated 0.7-second healing sweep,
+shared body/art coordinates, measured height, blood/Holo/poison coexistence,
+per-card materials, snapshot/zero-heal exclusions, replay and setup/death cleanup.
+Use an isolated fixture and marker `CARD_HEAL_SWEEP_TESTS: PASS`; a rendered run
+captures bottom/middle/top/finished phases in `test-user/heal-sweep-*.png`.
+`healing_syringe_test.tscn` also verifies the sweep on production regeneration,
+neighbor healing, Heal events and deduplicated fighter/spectator healing RPCs.
+
+`story_item_use_test.tscn` checks real tray clicks, the tracked eye toss without
+hands, pulling from the roll's actual strand, tearing a separate sheet and moving
+it fully below the screen, bounded downward camera motion, all room
+contexts, recipient exclusions, repeat/cancel/focus-loss/teardown, camera and
+input restoration, used-paper completion/cancellation/cleanup, and unchanged
+inventory/save bytes, and the roll's complete exit below the moving camera
+without a visibility pop (44 checks). Run an
+isolated match-feature fixture with `STORY_ITEM_USE_TESTS: PASS`; a rendered
+run captures gesture phases in `test-user/item-use-*.png`. The existing
+`prisoner_trade_test.tscn` and `boiler_puzzle_test.tscn` cover the NPC exchanges.
+
+`card_status_vfx_test.tscn` checks the supplied Poison and Curse shaders on
+real Card3D instances: status lifetime/cleansing, reapplication, blood/Holo
+coexistence, one-shot curse casts, duplicate/live/joining snapshots, curses at
+zero attack, stolen cards, setup and death cleanup. Use an isolated match-feature
+fixture and marker `CARD_STATUS_VFX_TESTS: PASS` (25 checks). A rendered run
+captures the real table and diagnostic details under `test-user/status-vfx-*.png`.
+
 `deck_progress_hints_test.tscn` checks recursive optimal deck selection against
 exhaustive search, upgraded stats, exact owned copies, save rollback, opening
 slots, deck count/hover, the Repair Bot terminal secret, one-time key redemption,

@@ -31,6 +31,7 @@ var _hinge_tween: Tween
 var _open_audio: AudioStreamPlayer3D
 
 @onready var hinge: Node3D = $Hinge
+@onready var destination_sign: DoorDestinationSign = $Hinge/DestinationSign
 @onready var doorway_area: Area3D = $DoorwayArea
 @onready var _doorway_shape: CollisionShape3D = $DoorwayArea/CollisionShape3D
 
@@ -71,6 +72,28 @@ func set_interaction_enabled(enabled: bool) -> void:
 func refresh_area_access(_card_ids: Array[String] = []) -> void:
 	if not area_id.is_empty():
 		set_locked(not CollectionManager.has_area_access(area_id))
+
+
+func mount_destination_sign_toward(room_position: Vector3) -> void:
+	# Imported entrances use different rotations. Choose the room-facing leaf
+	# surface from its actual geometry, rather than assuming +Z faces the room.
+	var leaf := $Hinge/Leaf as MeshInstance3D
+	var leaf_bounds: AABB = leaf.transform * leaf.get_aabb()
+	var direction := 1.0 if to_local(room_position).z >= 0.0 else -1.0
+	destination_sign.rotation.y = 0.0 if direction > 0.0 else PI
+	var plate_back := INF
+	for node in destination_sign.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+		var model := node as MeshInstance3D
+		var relative := destination_sign.global_transform.affine_inverse() * model.global_transform
+		var bounds: AABB = relative * model.get_aabb()
+		plate_back = minf(plate_back, bounds.position.z)
+	if not is_finite(plate_back):
+		plate_back = 0.0
+	var surface_z := leaf_bounds.end.z if direction > 0.0 else leaf_bounds.position.z
+	destination_sign.position = Vector3(
+		leaf_bounds.get_center().x, destination_sign.position.y,
+		surface_z + direction * (0.004 - plate_back * destination_sign.scale.z)
+	)
 
 
 func set_travel_open(open: bool) -> void:

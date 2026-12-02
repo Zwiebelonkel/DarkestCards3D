@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3 uid="uid://cba6e2g4rsdux"]
 
-[ext_resource type="Script" path="res://scripts/ui/LoadingScreen.gd" id="1_loading"]
-[ext_resource type="Texture2D" path="res://assets/characters/satan/satanLaught.png" id="2_laugh"]
-[ext_resource type="AudioStream" path="res://assets/sounds/SFX/satanVoice.mp3" id="3_voice"]
+[ext_resource type="Script" uid="uid://civwsjqrx7trd" path="res://scripts/ui/LoadingScreen.gd" id="1_loading"]
+[ext_resource type="Texture2D" uid="uid://b6eoswry28qul" path="res://assets/characters/satan/satanLaught.png" id="2_laugh"]
+[ext_resource type="AudioStream" uid="uid://hx4kruc1sq7c" path="res://assets/sounds/SFX/satanVoice.mp3" id="3_voice"]
+[ext_resource type="Shader" uid="uid://qtastkre2mte" path="res://assets/shader/pixelate.gdshader" id="4_pskgs"]
 
 [sub_resource type="AtlasTexture" id="Atlas_satan"]
 resource_local_to_scene = true
@@ -14,6 +15,19 @@ bg_color = Color(0.075, 0.075, 0.075, 1)
 
 [sub_resource type="StyleBoxFlat" id="Style_fill"]
 bg_color = Color(0.82, 0.06, 0.07, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jiwgc"]
+shader = ExtResource("4_pskgs")
+shader_parameter/effect_strength = 1.0
+shader_parameter/gamma_adjust = 2.142
+shader_parameter/desired_screen_width = 977.177
+shader_parameter/dither_strength = 0.019
+shader_parameter/posterize_luma_levels = 11.564
+shader_parameter/color_grad_shadows = Color(0, 0.25, 0.25, 1)
+shader_parameter/color_grad_midtones = Color(0.5, 0, 0.5, 1)
+shader_parameter/color_grad_lights = Color(1, 1, 0, 1)
+shader_parameter/color_grad_midpoint = 0.1
+shader_parameter/color_grad_strength = 0.199
 
 [node name="LoadingScreen" type="Control"]
 process_mode = 3
@@ -75,3 +89,15 @@ show_percentage = false
 stream = ExtResource("3_voice")
 volume_db = -12.0
 bus = &"SFX"
+
+[node name="CanvasLayer3" type="CanvasLayer" parent="."]
+layer = 128
+
+[node name="ColorRect" type="ColorRect" parent="CanvasLayer3"]
+material = SubResource("ShaderMaterial_jiwgc")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

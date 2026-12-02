@@ -1,0 +1,31 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/DoorDestinationSign.gd" id="1_sign"]
+[ext_resource type="PackedScene" path="res://assets/environments/props/doorsign/doorsign.glb" id="2_model"]
+[ext_resource type="FontFile" path="res://fonts/VCR_OSD_MONO_1.001.ttf" id="3_font"]
+
+[node name="DestinationSign" type="Node3D"]
+script = ExtResource("1_sign")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, 0, 0, 0.04)
+
+[node name="Lettering" type="Label3D" parent="."]
+auto_translate_mode = 2
+position = Vector3(0, 0.015, 0.085)
+pixel_size = 0.003
+modulate = Color(0.075, 0.055, 0.025, 1)
+outline_modulate = Color(0.025, 0.018, 0.008, 1)
+font = ExtResource("3_font")
+font_size = 42
+outline_size = 2
+texture_filter = 0
+shaded = false
+double_sided = false
+
+[node name="Glow" type="OmniLight3D" parent="."]
+position = Vector3(0, 0.015, 0.2)
+light_color = Color(1, 0.64, 0.24, 1)
+light_energy = 0.0
+omni_range = 0.55
+omni_attenuation = 2.0

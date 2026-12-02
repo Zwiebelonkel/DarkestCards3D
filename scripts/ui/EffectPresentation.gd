@@ -151,7 +151,7 @@ static func get_combat_description(effect: Dictionary, compact: bool = false) ->
 		"swap_stats":
 			return Localization.text("Vertauscht beim Aufstellen die Ausgangswerte für Angriff und maximale HP. Der Effekt tauscht nicht nach jedem Treffer erneut.")
 		"shiny":
-			return Localization.text("Shiny grants all living allies on the table, including itself, +1 attack and defense after its first survived round, then +2, +3, and so on. A round is two complete turns. Bonuses last for this battle.")
+			return Localization.text("Shiny grants all other living allies on the table +1 attack and defense after its first survived round, then +2, +3, and so on. A round is two complete turns. Bonuses last for this battle.")
 		"random_damage":
 			return Localization.text("Wirft vor jedem eigenen Treffer eine Münze: je 50%% Chance auf %s× oder %s× Angriffsschaden (gerundet). Gegenschlag nutzt den normalen Angriffswert.") % [_format_number(0.75), _format_number(2.0)]
 		"bodyguard":

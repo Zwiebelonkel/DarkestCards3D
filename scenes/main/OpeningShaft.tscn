@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/OpeningFall.gd" id="1_fall"]
 [ext_resource type="Shader" path="res://assets/shader/opening_shaft.gdshader" id="2_rock"]
 [ext_resource type="Shader" path="res://assets/shader/opening_fall.gdshader" id="3_canvas"]
 [ext_resource type="MultiMesh" path="res://scenes/main/OpeningShaftEyes.res" id="4_eyes"]
-[ext_resource type="AudioStream" path="res://assets/sounds/SFX/crateThrow.mp3" id="5_impact"]
+[ext_resource type="AudioStream" path="res://assets/sounds/SFX/landing.mp3" id="5_landing"]
+[ext_resource type="AudioStream" path="res://assets/sounds/SFX/falling.mp3" id="6_falling"]
 
 [sub_resource type="Environment" id="Abyss"]
 background_mode = 1
@@ -110,8 +111,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Impact" type="AudioStreamPlayer" parent="."]
+[node name="Falling" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_falling")
+bus = &"SFX"
+
+[node name="Landing" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_landing")
 bus = &"SFX"
 volume_db = -3.0
-pitch_scale = 0.72
-stream = ExtResource("5_impact")

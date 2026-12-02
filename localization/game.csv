@@ -1,4 +1,27 @@
 keys,en,de,es,fr,pl
+Kampflog,Combat log,Kampflog,Registro de combate,Journal de combat,Dziennik walki
+Gezogen: %s,Drawn: %s,Gezogen: %s,Cartas robadas: %s,Cartes piochées : %s,Dobrane karty: %s
+Kampflog verdeckt,Combat log obscured,Kampflog verdeckt,Registro de combate oculto,Journal de combat masqué,Dziennik walki zasłonięty
+Kampfbeginn,Battle begins,Kampfbeginn,Comienza el combate,Début du combat,Początek walki
+Zug %d · %s,Turn %d · %s,Zug %d · %s,Turno %d · %s,Tour %d · %s,Tura %d · %s
+%s · %s verliert %d LP,%s · %s loses %d HP,%s · %s verliert %d LP,%s · %s pierde %d PV,%s · %s perd %d PV,%s · %s traci %d PŻ
+%s · %s erhält %d LP,%s · %s recovers %d HP,%s · %s erhält %d LP,%s · %s recupera %d PV,%s · %s récupère %d PV,%s · %s odzyskuje %d PŻ
+Beide Seiten ziehen je %d Eventkarten.,Each side draws %d event cards.,Beide Seiten ziehen je %d Eventkarten.,Cada lado roba %d cartas de evento.,Chaque camp pioche %d cartes événement.,Każda strona dobiera %d karty wydarzeń.
+%s zieht eine Eventkarte.,%s draws an event card.,%s zieht eine Eventkarte.,%s roba una carta de evento.,%s pioche une carte événement.,%s dobiera kartę wydarzenia.
+%s zieht %s.,%s draws %s.,%s zieht %s.,%s roba %s.,%s pioche %s.,%s dobiera %s.
+%s spielt %s auf %s.,%s plays %s on %s.,%s spielt %s auf %s.,%s juega %s sobre %s.,%s joue %s sur %s.,%s zagrywa %s na %s.
+%s sieht die Kartenwerte wieder.,%s can see card stats again.,%s sieht die Kartenwerte wieder.,%s vuelve a ver los valores de las cartas.,%s voit à nouveau les stats des cartes.,%s znów widzi statystyki kart.
+%s kann wieder angreifen.,%s can attack again.,%s kann wieder angreifen.,%s puede volver a atacar.,%s peut de nouveau attaquer.,%s może znowu atakować.
+%s passt.,%s passes.,%s passt.,%s pasa.,%s passe.,%s pasuje.
+%s fällt.,%s falls.,%s fällt.,%s cae.,%s tombe.,%s ginie.
+Treffer %d/%d,Hit %d/%d,Treffer %d/%d,Golpe %d/%d,Coup %d/%d,Cios %d/%d
+Gegenschlag,Counterattack,Gegenschlag,Contraataque,Riposte,Kontratak
+%s · Rüstung verhindert %d Schaden.,%s · Armor prevents %d damage.,%s · Rüstung verhindert %d Schaden.,%s · La armadura evita %d de daño.,%s · L’armure absorbe %d dégâts.,%s · Pancerz pochłania %d obrażeń.
+%s · %s schlüpft auf Platz %d.,%s · %s hatches in slot %d.,%s · %s schlüpft auf Platz %d.,%s · %s nace en la posición %d.,%s · %s éclot en case %d.,%s · %s wykluwa się na polu %d.
+%s wird zu %s.,%s grows into %s.,%s wird zu %s.,%s se convierte en %s.,%s devient %s.,%s zmienia się w %s.
+%s gewinnt.,%s wins.,%s gewinnt.,%s gana.,%s gagne.,%s wygrywa.
+%s ist nicht mehr vergiftet.,%s is no longer poisoned.,%s ist nicht mehr vergiftet.,%s ya no está bajo el efecto del veneno.,%s n’est plus empoisonné.,Trucizna przestaje działać na %s.
+%s · %s endet.,%s · %s ends.,%s · %s endet.,%s · Termina %s.,%s · Fin de %s.,%s · Koniec efektu %s.
 Zuschauen beenden,Stop spectating,Zuschauen beenden,Dejar de observar,Arrêter de regarder,Przestań obserwować
 Zuschauen beendet.,Stopped spectating.,Zuschauen beendet.,Has dejado de observar.,Tu as cessé de regarder.,Zakończono obserwowanie.
 Keine Karten in deiner Sammlung!,Your collection has no cards!,Du hast keine Karten in deiner Sammlung!,¡No tienes cartas en tu colección!,Ta collection ne contient aucune carte !,W twojej kolekcji nie ma kart!
@@ -506,6 +529,7 @@ Level %d,Level %d,Level %d,Nivel %d,Niveau %d,Poziom %d
 "Rearrange · Wähle jetzt eine zweite eigene Karte. Rechtsklick/Esc: Abbrechen","Rearrange · Choose a second card of yours. Right-click/Esc: cancel","Rearrange · Wähle jetzt eine zweite eigene Karte. Rechtsklick/Esc: Abbrechen","Reorganizar · Elige una segunda carta propia. Clic derecho/Esc: cancelar","Réorganiser · Choisis une deuxième carte à toi. Clic droit/Échap : annuler","Przestawienie · Wybierz drugą swoją kartę. Prawy przycisk/Esc: anuluj"
 "Wähle zwei verschiedene eigene Karten auf dem Tisch.","Choose two different cards of yours on the table.","Wähle zwei verschiedene eigene Karten auf dem Tisch.","Elige dos cartas propias distintas en la mesa.","Choisis deux cartes différentes à toi sur la table.","Wybierz dwie różne swoje karty na stole."
 "Wähle zwei lebende eigene Karten.","Choose two living cards of yours.","Wähle zwei lebende eigene Karten.","Elige dos cartas propias vivas.","Choisis deux cartes vivantes à toi.","Wybierz dwie żywe swoje karty."
+"Geblockte Karten können nicht als Eventziel gewählt werden.","Blocked cards cannot be targeted by events.","Geblockte Karten können nicht als Eventziel gewählt werden.","Las cartas bloqueadas no pueden ser objetivo de eventos.","Les cartes bloquées ne peuvent pas être ciblées par des événements.","Zablokowanych kart nie można wybierać jako celu wydarzenia."
 "Dieses Event benötigt nur ein Ziel.","This event only needs one target.","Dieses Event benötigt nur ein Ziel.","Este evento solo necesita un objetivo.","Cet événement ne nécessite qu’une cible.","To wydarzenie wymaga tylko jednego celu."
 "Ziehe deine drei Story-Objekte in die freien Sockel.","Drag your three story items into the empty sockets.","Ziehe deine drei Story-Objekte in die freien Sockel.","Arrastra tus tres objetos de historia a los huecos libres.","Glisse tes trois objets d'histoire dans les emplacements libres.","Przeciągnij trzy przedmioty fabularne do pustych gniazd."
 "Speichern fehlgeschlagen. Bitte erneut versuchen.","Saving failed. Please try again.","Speichern fehlgeschlagen. Bitte erneut versuchen.","No se ha podido guardar. Inténtalo de nuevo.","Échec de la sauvegarde. Réessaie.","Zapis nie powiódł się. Spróbuj ponownie."
@@ -549,4 +573,4 @@ Level %d,Level %d,Level %d,Nivel %d,Niveau %d,Poziom %d
 "Hallo, %s. Du bist ja wieder hier.","Hello, %s. You're back.","Hallo, %s. Du bist ja wieder hier.","Hola, %s. Has vuelto.","Bonjour, %s. Te revoilà.","Witaj, %s. Znów tu jesteś."
 "Du weißt ja, wie es läuft.","You know how this goes.","Du weißt ja, wie es läuft.","Ya sabes cómo va esto.","Tu sais comment ça se passe.","Wiesz już, jak to działa."
 "Weiter geht’s.","Let's carry on.","Weiter geht’s.","Sigamos.","On continue.","Ruszamy dalej."
-"W  Gas    S  Bremse    A / D  Lenken","W  Accelerate    S  Brake    A / D  Steer","W  Gas    S  Bremse    A / D  Lenken","W  Acelerar    S  Frenar    A / D  Girar","W  Accélérer    S  Freiner    A / D  Tourner","W  Gaz    S  Hamulec    A / D  Skręt"
+"W  Gas    A / D  Lenken","W  Accelerate    A / D  Steer","W  Gas    A / D  Lenken","W  Acelerar    A / D  Girar","W  Accélérer    A / D  Tourner","W  Gaz    A / D  Skręt"

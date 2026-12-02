@@ -58,6 +58,7 @@ var _last_stand_available: bool = false
 var _grave_return_available: bool = false
 var _skip_next_attack: bool = false
 var _curse_penalty: int = 0
+var _curse_sequence := 0 # One application, including a curse at zero attack.
 var eternal_suffering_damage: int = 0
 var shiny_survived_rounds := 0
 var shiny_survived_turns := 0 # Partial round: two completed turns make one round.
@@ -129,6 +130,8 @@ const COMBAT_INDICATORS_SCRIPT := preload("res://scripts/card/CardCombatIndicato
 const EVENT_BLOCK_KNIFE_SCENE := preload("res://scenes/effects/EventBlockKnife.tscn")
 const STAT_PUDDLES_SCRIPT := preload("res://scripts/card/CardStatPuddles.gd")
 const SHINY_STAT_BONUS_SCRIPT := preload("res://scripts/card/ShinyStatBonus.gd")
+const STATUS_VFX_SCRIPT := preload("res://scripts/card/CardStatusVFX.gd")
+var _status_vfx: Node3D
 var _shiny_stat_bonus: Node3D
 var _death_dissolve: RefCounted
 var _diorama_art: CardDiorama
@@ -228,6 +231,8 @@ func _process(delta: float) -> void:
 func begin_death_dissolve() -> void:
 	if _death_dissolve != null:
 		return
+	if is_instance_valid(_status_vfx):
+		_status_vfx.reset()
 	if is_instance_valid(_shiny_stat_bonus):
 		_shiny_stat_bonus.reset()
 	if is_instance_valid(_event_block_badge):
@@ -297,6 +302,8 @@ func _update_repair_bot_back() -> void:
 
 
 func setup(data: Dictionary) -> void:
+	if is_instance_valid(_status_vfx):
+		_status_vfx.reset()
 	if is_instance_valid(_shiny_stat_bonus):
 		_shiny_stat_bonus.reset()
 	if _combat_indicators != null:
@@ -341,6 +348,7 @@ func setup(data: Dictionary) -> void:
 	_grave_return_available = CardData.has_effect(data, "grave_return")
 	_skip_next_attack = false
 	_curse_penalty = 0
+	_curse_sequence = 0
 	eternal_suffering_damage = 0
 	if has_meta("eternal_suffering_spread"):
 		remove_meta("eternal_suffering_spread")
@@ -443,6 +451,22 @@ func show_blood_hit(intensity: float = 1.0) -> void:
 	for i in _blood_targets.size():
 		_blood_targets[i].material_overlay = _blood_materials[i]
 	_update_blood_materials()
+
+
+## Presentation only: the table starts sweeps for resolved effects on every peer.
+func show_heal_sweep() -> void:
+	_show_card_sweep(false)
+
+
+func show_strength_sweep() -> void:
+	_show_card_sweep(true)
+
+
+func _show_card_sweep(use_strength_palette: bool) -> void:
+	if not is_node_ready() or is_stack_decoration or _death_dissolve != null or is_dead():
+		return
+	_ensure_status_vfx()
+	_status_vfx.play_sweep(use_strength_palette)
 
 
 func get_blood_intensity() -> float:
@@ -685,10 +709,12 @@ func try_survive_death() -> bool:
 func apply_curse(value: int) -> void:
 	if value <= 0:
 		return
+	_curse_sequence += 1
 	_curse_penalty += mini(value, attack_value)
 	attack_value = int(max(attack_value - value, 0))
 	_update_hp_label()
 	_refresh_combat_indicators()
+	_play_curse_vfx()
 
 
 func stun_next_attack() -> void:
@@ -760,6 +786,7 @@ func _get_effect_availability() -> Dictionary:
 
 
 func _refresh_combat_indicators(animate: bool = true) -> void:
+	_sync_status_vfx(animate)
 	if _combat_indicators == null or _death_dissolve != null:
 		return
 	var effects := CardData.get_active_effects(card_data)
@@ -781,6 +808,32 @@ func _refresh_combat_indicators(animate: bool = true) -> void:
 		effect_icon_2.hide()
 	effects_label.text = _build_effects_summary()
 	combat_effects_changed.emit(self)
+
+
+func _ensure_status_vfx() -> void:
+	if is_instance_valid(_status_vfx):
+		return
+	_status_vfx = STATUS_VFX_SCRIPT.new()
+	_status_vfx.name = "StatusVFX"
+	add_child(_status_vfx)
+	_status_vfx.configure(card_model.get_node_or_null("Cube") as MeshInstance3D, card_image)
+
+
+func _sync_status_vfx(animate: bool) -> void:
+	if not is_node_ready() or is_stack_decoration or _death_dissolve != null:
+		return
+	var poisoned := int(get_meta("poison_turns", 0)) > 0 and int(get_meta("poison_damage", 0)) > 0
+	if poisoned:
+		_ensure_status_vfx()
+	if is_instance_valid(_status_vfx):
+		_status_vfx.sync_poison(poisoned, animate)
+
+
+func _play_curse_vfx() -> void:
+	if not is_node_ready() or is_stack_decoration or _death_dissolve != null:
+		return
+	_ensure_status_vfx()
+	_status_vfx.play_curse()
 
 
 func set_combat_context(value: bool) -> void:
@@ -885,6 +938,7 @@ func _get_combat_state() -> Dictionary:
 		"grave_return_available": _grave_return_available,
 		"skip_next_attack": _skip_next_attack,
 		"curse_penalty": _curse_penalty,
+		"curse_sequence": _curse_sequence,
 		"eternal_suffering_damage": eternal_suffering_damage,
 		"event_block_turns": event_block_turns,
 		"poison_damage": int(get_meta("poison_damage", 0)),
@@ -925,6 +979,8 @@ func apply_network_state(state: Dictionary) -> void:
 
 func _restore_combat_state(state: Dictionary, animate_indicators: bool = true) -> void:
 	var previous_shiny_sequence := shiny_boost_sequence
+	var previous_curse_sequence := _curse_sequence
+	var previous_curse_penalty := _curse_penalty
 	max_hp = maxi(int(state.get("max_hp", max_hp)), 1)
 	# Lifesteal can intentionally exceed max_hp; snapshots and theft must
 	# preserve that health as well as damage already received.
@@ -935,6 +991,7 @@ func _restore_combat_state(state: Dictionary, animate_indicators: bool = true) -
 	_grave_return_available = bool(state.get("grave_return_available", _grave_return_available))
 	_skip_next_attack = bool(state.get("skip_next_attack", _skip_next_attack))
 	_curse_penalty = maxi(int(state.get("curse_penalty", 0)), 0)
+	_curse_sequence = maxi(int(state.get("curse_sequence", 0)), 0)
 	eternal_suffering_damage = maxi(int(state.get("eternal_suffering_damage", 0)), 0)
 	event_block_turns = maxi(int(state.get("event_block_turns", 0)), 0)
 	shiny_survived_rounds = maxi(int(state.get("shiny_survived_rounds", 0)), 0)
@@ -965,6 +1022,10 @@ func _restore_combat_state(state: Dictionary, animate_indicators: bool = true) -
 	else:
 		_clear_poison_state()
 	_refresh_combat_indicators(animate_indicators)
+	# Joining or redrawing restores the debuff silently. Live snapshots only
+	# play new applications, so ordinary refreshes cannot repeat the circle.
+	if animate_indicators and (_curse_sequence > previous_curse_sequence or (not state.has("curse_sequence") and _curse_penalty > previous_curse_penalty)):
+		_play_curse_vfx()
 	_present_shiny_stat_bonus(shiny_display_bonus, animate_indicators and shiny_boost_sequence > previous_shiny_sequence)
 
 

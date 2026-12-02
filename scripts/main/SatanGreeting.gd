@@ -105,9 +105,7 @@ func start(scene: Node3D, scene_camera: Camera3D, satan: Sprite3D, returning := 
 
 
 func _start_dialogue() -> void:
-	if is_instance_valid(_fall):
-		_fall.queue_free()
-		_fall = null
+	_fall = null
 	var eyes := actor.global_position + Vector3.UP * actor.pixel_size * 6.0 * actor.global_basis.get_scale().y
 	camera.global_position = eyes + Vector3(0, 0, 0.55)
 	camera.look_at(eyes, Vector3.UP)
@@ -256,7 +254,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _try_finish() -> void:
-	if not active or not _dialog_finished or not _camera_finished:
+	if not active or not _dialog_finished or (not _returning and not _camera_finished):
 		return
 	active = false
 	if _returning:

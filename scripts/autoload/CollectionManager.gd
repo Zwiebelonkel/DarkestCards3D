@@ -19,7 +19,7 @@ const BOILER_REWARD_CARD_ID := "jester_eye"
 const JESTER_STORY_REWARD_CARD_ID := "crucifix"
 const GRAVE_REWARD_CARD_ID := "silver_bullet"
 const GRAVE_SOLUTION: Array[String] = ["pablo", "trinity", "stuart", "hannah"]
-const RITUAL_CARD_IDS: Array[String] = ["holy_water", "crucifix", "silver_bullet"]
+const RITUAL_CARD_IDS: Array[String] = ["crucifix", "holy_water", "silver_bullet"]
 const BOILER_SOLUTION: Array[float] = [3.4, 5.1, 5.8, 1.3]
 const PUMP_SOLUTION: Array[bool] = [true, false, false, true, false]
 const PROP_SECRET_CARD_IDS: Array[String] = [USB_SECRET_CARD_ID, CIGARETTES_SECRET_CARD_ID, MOEWENMILCH_SECRET_CARD_ID]
@@ -230,7 +230,10 @@ func get_vault_ritual_state() -> Dictionary:
 			var card_id := str(raw[index])
 			if RITUAL_CARD_IDS.has(card_id) and not slots.has(card_id):
 				slots[index] = card_id
-	var completed := not slots.has("")
+	# Preserve rewards already claimed before the altar required a fixed layout.
+	if not slots.has("") and stored.get("shotgun_collected", false) == true:
+		slots.assign(RITUAL_CARD_IDS)
+	var completed := slots == RITUAL_CARD_IDS
 	return {"slots": slots, "completed": completed, "shotgun_collected": completed and stored.get("shotgun_collected", false) == true}
 
 
@@ -252,6 +255,14 @@ func claim_vault_ritual_shotgun() -> bool:
 		return false
 	state.shotgun_collected = true
 	return _save_vault_ritual(state)
+
+
+func remove_vault_ritual_card(card_id: String) -> bool:
+	var state := get_vault_ritual_state()
+	if GameCurrency.is_training_session() or state.completed or not state.slots.has(card_id):
+		return false
+	state.slots[state.slots.find(card_id)] = ""
+	return _save_vault_ritual(state, card_id)
 
 
 func mark_story_finisher_completed(ending: String = "kill") -> bool:

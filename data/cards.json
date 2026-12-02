@@ -1953,7 +1953,12 @@
   "defense": 7,
   "rarity": "rare",
   "description": "OSHA would like a word.",
-  "image": "res://assets/effects/placeholder.png",
+	"image": "res://assets/cards/images/chainsawMan.png",
+	"animated":true,
+	"frame_count":2,
+	"frame_columns":2,
+	"frame_rows":1,
+	"frame_fps":10,
   "effects": [
 	{
 	  "type": "cleave",

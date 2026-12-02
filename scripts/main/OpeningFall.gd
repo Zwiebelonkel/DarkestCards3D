@@ -13,6 +13,8 @@ const RECOVERY_SECONDS := 0.68
 @export var shaft_environment: Environment
 @onready var _canvas: CanvasLayer = $FallingCanvas
 @onready var _effect: ShaderMaterial = $FallingCanvas/FallEffect.material
+@onready var _falling_audio: AudioStreamPlayer = $Falling
+@onready var _landing_audio: AudioStreamPlayer = $Landing
 
 var _camera: Camera3D
 var _hub_pose: Transform3D
@@ -35,6 +37,8 @@ func start(camera: Camera3D) -> void:
 			child.set_instance_shader_parameter("palette_offset", randf())
 	_canvas.show()
 	_apply_descent(0.0)
+	_falling_audio.pitch_scale = _falling_audio.stream.get_length() / DESCENT_SECONDS
+	_falling_audio.play()
 
 
 func _process(delta: float) -> void:
@@ -47,7 +51,8 @@ func _process(delta: float) -> void:
 	if not _has_landed:
 		_apply_descent(1.0)
 		_has_landed = true
-		$Impact.play()
+		_falling_audio.stop()
+		_landing_audio.play()
 		landed.emit()
 	var recovery := clampf((_elapsed - DESCENT_SECONDS) / RECOVERY_SECONDS, 0.0, 1.0)
 	# Compress and rebound from floor level before the dialogue takes the camera.
@@ -60,8 +65,11 @@ func _process(delta: float) -> void:
 	_effect.set_shader_parameter("speed", 0.32 * (1.0 - lift))
 	_effect.set_shader_parameter("blackout", smoothstep(0.58, 0.97, recovery))
 	if recovery >= 1.0:
-		stop()
+		_restore_camera()
 		finished.emit()
+		if _landing_audio.playing:
+			await _landing_audio.finished
+		queue_free()
 
 
 func _apply_descent(t: float) -> void:
@@ -90,6 +98,12 @@ func _apply_descent(t: float) -> void:
 
 
 func stop() -> void:
+	_falling_audio.stop()
+	_landing_audio.stop()
+	_restore_camera()
+
+
+func _restore_camera() -> void:
 	if is_instance_valid(_camera):
 		_camera.cull_mask = _landing_mask
 		_camera.environment = _landing_environment

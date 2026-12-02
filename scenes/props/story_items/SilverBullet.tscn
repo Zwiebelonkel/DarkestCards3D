@@ -5,7 +5,7 @@
 [ext_resource type="Material" path="res://scenes/props/story_items/SilverBullet_material_1.tres" id="material_1"]
 [ext_resource type="Material" path="res://scenes/props/story_items/SilverBullet_material_2.tres" id="material_2"]
 
-[node name="SilverBullet" type="Node3D"]
+[node name="SilverBullet" type="Node3D" groups=["ps1_jitter_scope"]]
 metadata/display_bounds = AABB(-0.187798, -0.54, -0.184945, 0.375596, 1.08, 0.36989)
 metadata/source_model = "res://assets/environments/props/bullet/bullet.glb"
 

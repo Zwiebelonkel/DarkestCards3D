@@ -107,6 +107,9 @@ func _run() -> void:
 	main._on_access_key_requested("jester_eye")
 	check(CollectionManager.get_amount("jester_eye") == 1 and CollectionManager.get_amount("crucifix") == 0,
 		"the hub cannot remotely exchange the eye")
+	check(main._is_tray_item_busy(), "the hub plays the cosmetic eye toss instead")
+	main._tray_item_use.cancel()
+	await _settle()
 	GameCurrency._rescued_npcs["jester"] = true
 	CollectionManager.add_card("graveyard_key")
 	CollectionManager.use_access_key("graveyard_key")
